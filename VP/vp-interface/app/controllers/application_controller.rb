@@ -33,4 +33,8 @@ class ApplicationController < VPRoutes
   end
 
   VP.new(config: VPConfig.new) # set up index and active sites
+
+  # Allow `ruby app/controllers/application_controller.rb` (and debugger
+  # "run current file" launches) to start the server, as run.rb does.
+  run! if File.expand_path(__FILE__) == File.expand_path($PROGRAM_NAME)
 end
