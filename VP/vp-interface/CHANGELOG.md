@@ -18,6 +18,23 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.0] - 2026-11-30
+
+### Added
+
+- The app now loads `VP/vp-interface/.env` itself (via the `dotenv` gem, in
+  `config/environment.rb`), and `app/controllers/application_controller.rb`
+  now starts the server when run directly as a script. Previously only
+  `docker compose` read `.env` (and only `run.rb` called `run!`), so
+  `ruby app/controllers/application_controller.rb` outside Docker crashed
+  with `undefined method 'gsub!' for nil` in `lib/configuration.rb`
+  (`FDPINDEX` unset) or, once that was worked around, exited immediately
+  without serving anything. Motivation: being able to run and debug the VP
+  locally from the command line or an IDE debugger without Docker. Variables
+  already present in the environment (e.g. those injected by `docker compose`)
+  are never overridden, so Docker deployments behave as before. Run from
+  `VP/vp-interface/`, since Bundler and the cache use paths relative to it.
+
 ## [0.3.9] - 2026-08-06
 
 ### Changed
