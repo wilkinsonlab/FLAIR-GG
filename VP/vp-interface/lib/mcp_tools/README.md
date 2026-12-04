@@ -191,9 +191,20 @@ Two options:
 Only fits a service type that takes no input — a fixed lookup, like
 `IUCN_categorization`'s "no parameters, returns whatever this provider
 currently has." A service type whose interface takes real parameters
-(e.g. `species_location`'s species-name lookup) needs its own `call` that
-accepts and forwards those arguments — write it as a standalone tool
-(shape 1 above) instead of forcing it through this base class.
+needs its own `call` that accepts and forwards those arguments — write it
+as a standalone tool (shape 1 above) instead of forcing it through this
+base class.
+
+`species_location.rb` is the worked example: a standalone tool that still
+discovers providers with `VP#retrieve_sevices` (so new banks appear
+automatically), forwards its `species_name` argument as each provider's
+`speciesname` parameter, and reuses `RawServiceTypeCall.build_description`
+for the reference-notebook hint. It also parses each provider's CSV and
+adds `decimal_latitude`/`decimal_longitude` via `coordinate_parser.rb`,
+because banks record coordinates in different encodings (MCPD
+degrees/minutes, decimals that lost their point, ...). Converting on the
+reading side means no bank has to reload its data to match the others;
+the raw values stay in every row next to the converted ones.
 
 ## Testing
 
