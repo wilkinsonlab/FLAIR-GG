@@ -47,6 +47,17 @@ things noticed along the way, so they don't get lost. Newest decisions first wit
   evaluated: a facade presenting Shallot's OpenAPI in front of Severance (a Severance "shallot-facade" was
   started in the Severance repo, branch `grlc-facade`); an OpenAPI-compatible surface on Severance; a client-side
   abstraction in the VP. Do it on its own branch.
+- **Roll out a new data service to every bank in one step (asked 2026-12-04).** New services will be added
+  regularly, and each addition is identical for every registered bank: the same Shallot query file plus one
+  `dcat:DataService` record per bank's FDP (same title, description, `dcterms:type`, keywords, themes; only the
+  bank's host, `endpointURL`, `endpointDescription` and the Distribution/Dataset it hangs under differ). Doing
+  this by hand per bank does not scale as the network grows. Likely shape: one DataService template with
+  placeholders, plus a script that, for each bank, fills them in and creates and publishes the record through
+  the FDP API, then checks that the Index picks it up and that the endpoint answers. It should also copy or
+  check the query file: on 2026-12-04 BGV's `IUCN_categories.rq` turned out to be an old version (empty
+  results, no error), so a "do all banks' `shared-queries` match this repository?" check is part of the same
+  job. Open questions: how the script gets each bank's FDP credentials, and whether it reuses the
+  ERDERA_Base configuration code (see the Sextans item above).
 
 ## Legacy GraphDB banks
 
