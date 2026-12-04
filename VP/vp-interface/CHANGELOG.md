@@ -18,6 +18,38 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [Unreleased]
+
+### Added
+
+- `species_location` MCP tool (`lib/mcp_tools/species_location.rb`):
+  collecting-site coordinates for a species from every live
+  `Coordinates_by_species` provider, found through the VP's own service
+  discovery. Takes `species_name` (case-insensitive substring match, as
+  the banks' shared Shallot query does). Each provider's CSV is parsed
+  and every row gains `decimal_latitude`, `decimal_longitude` and
+  `coordinate_format`; the bank's raw values are kept alongside. One
+  failing bank returns `{"error": ...}` without affecting the others.
+- `McpTools::CoordinateParser` (`lib/mcp_tools/coordinate_parser.rb`),
+  which converts the encodings found in live bank data to decimal
+  degrees: decimal, MCPD degrees/minutes(/seconds), spaced D M S,
+  decimals whose point was lost (placed by requiring the site to fall in
+  mainland Spain/Balearics or the Canary Islands), and cells listing
+  several sites (split into one point each). UTM values with no zone,
+  ambiguous lost-point values and unreadable values come back as `null`
+  with the reason in `coordinate_format`, so nothing is silently guessed.
+  On BGV's data (3,857 rows, the only bank so far not using plain
+  decimals) about 94% of rows convert. The FLAIR-GG-Analytics notebook
+  `coordinates_by_species.ipynb`'s own `parse_coord` places many lost-point
+  values wrongly (e.g. `-5971337` as -59.7 instead of -5.97); the tool's
+  description tells the calling LLM to use the converted fields instead.
+
+Mark Wilkinson made the design calls: convert coordinates on the reading
+side rather than asking banks to reload (many banks are expected to prefer
+degrees/minutes), and the three policies for ambiguous data (Spain-region
+placement of lost decimal points, refuse UTM without a zone, split
+multi-site cells). Alberto is correcting BGV's source data in parallel.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added
