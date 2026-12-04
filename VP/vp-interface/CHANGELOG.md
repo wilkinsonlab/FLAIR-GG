@@ -18,7 +18,13 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
-## [Unreleased]
+## [0.3.11] - 2026-12-04
+
+Built from `main` (which already contains everything in the deployed
+`0.3.10` image: the `LDP_*` settings, built 2026-09-18 without a version
+bump here) plus the tool below. The network-resilience work on branch
+`vp-network-resilience`, previously numbered 0.3.11 there but never built,
+is deliberately not included and becomes 0.3.12 when it is merged.
 
 ### Added
 
