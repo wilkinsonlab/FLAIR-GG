@@ -33,12 +33,11 @@ module McpTools
 
     REFERENCE_NOTEBOOK_HINT = <<~HINT.freeze
       Reference implementation: %<url>s - the Jupyter notebook this data is
-      normally analyzed in (combines all providers, typically plots category
-      counts and per-provider breakdowns). This tool itself returns only raw
-      provider data, not notebook content - fetch the notebook separately to
-      see exactly how this data is meant to be processed, categorized, or
-      plotted, and replicate its actual labels, ordering, and plot types
-      rather than inventing your own.
+      normally analyzed in. This tool does not return notebook content -
+      fetch the notebook separately to see how this data is usually
+      presented (labels, ordering, chart or map types) and follow that
+      rather than inventing your own, except where this tool's description
+      above says otherwise.
 
       If your first attempt to fetch that URL fails (e.g. a fetch tool that
       only permits URLs already seen earlier in this conversation), don't

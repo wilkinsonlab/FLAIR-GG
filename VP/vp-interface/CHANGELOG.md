@@ -18,6 +18,26 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.2] - 2026-12-04
+
+### Fixed
+
+- The reference-notebook hint shared by every MCP tool with a notebook
+  (`RawServiceTypeCall::REFERENCE_NOTEBOOK_HINT`) was written for
+  `iucn_endangerment_status` and misdescribed `species_location`: it said
+  the notebook "plots category counts", that the tool "returns only raw
+  provider data", and told the agent to "replicate" the notebook's
+  processing - which for `species_location` means its coordinate parser,
+  the one that misplaces stripped-decimal points. The hint is now generic
+  (follow the notebook's presentation "except where this tool's
+  description above says otherwise"), so each tool's own summary decides.
+  New `spec/mcp_tool_descriptions_spec.rb` pins this, and checks that both
+  tools carry the notebook's full raw URL, not just its filename.
+
+Mark Wilkinson caught this by asking whether the agent would see the
+notebook's full URL or only its filename, just before deploying 0.4.1
+(never deployed; superseded by this release).
+
 ## [0.4.1] - 2026-12-04
 
 First image built since `0.3.10` (2026-09-18, the `LDP_*` settings, never

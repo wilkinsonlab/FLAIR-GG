@@ -4,7 +4,7 @@
 
 Gem::Specification.new do |spec|
   spec.name = "vp-interface"
-  spec.version = "0.4.1"
+  spec.version = "0.4.2"
   spec.authors = ["Mark Wilkinson"]
   spec.email = ["markw@illuminae.com"]
 
