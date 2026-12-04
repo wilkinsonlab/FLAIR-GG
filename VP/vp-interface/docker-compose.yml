@@ -1,6 +1,6 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.3.9
+    image: markw/flair-gg-vp-server:0.4.1
     restart: always
  #   container_name: "flair-gg-vp-server-bgv"
     hostname: "flairgg"
@@ -11,7 +11,7 @@ services:
       - ./cache:/server/vp-interface/cache/
     environment:
       - RUBYOPT=-W0 -KU
-      - FDPINDEX=https://index.bgv.cbgp.upm.es/
+      - FDPINDEX=https://index.linkeddata.systems/
       - FDPSPARQL=https://index.linkeddata.systems/search/sparql
       - FDPINDEX_API_TOKEN=${FDPINDEX_API_TOKEN}
       - LDP_HOST=${LDP_HOST}

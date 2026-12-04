@@ -18,7 +18,21 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-04
+
+First image built since `0.3.10` (2026-09-18, the `LDP_*` settings, never
+recorded here as its own entry): includes `0.4.0` below, which was committed
+but not built. A `0.3.11` on branch `vp-network-resilience` was never built
+or released and will need a new number when merged.
+
+### Changed
+
+- `FDPINDEX` in `docker-compose.yml` (and the README's local-run example)
+  now points at `https://index.linkeddata.systems/`. The old
+  `https://index.bgv.cbgp.upm.es/` no longer completes a TLS handshake from
+  outside, and the app reads the Index at startup, so a fresh start against
+  it fails before serving anything.
+
 
 ### Added
 

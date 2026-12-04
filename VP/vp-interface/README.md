@@ -1,6 +1,6 @@
 # To Run the VP front-end
 
-FDPINDEX=https://index.bgv.cbgp.upm.es/ ruby app/controllers/application_controller.rb
+FDPINDEX=https://index.linkeddata.systems/ ruby app/controllers/application_controller.rb
 
 ## MCP tools
 

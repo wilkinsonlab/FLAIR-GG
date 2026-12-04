@@ -60,10 +60,11 @@ months-long lifetime). Set it in `VP/vp-interface/.env` (gitignored) as
 `FDPINDEX_API_TOKEN=<token>`, or ask for a fresh one if it's expired/lost.
 `docker-compose.yml` passes it through via `${FDPINDEX_API_TOKEN}`.
 
-The Sinatra app also expects `FDPINDEX` (the FDP Index base URL, currently
-`https://index.bgv.cbgp.upm.es/` — separate from the `index.linkeddata.systems`
-host that serves `/search/sparql`, these are genuinely different things) and
-`FDPSPARQL` (now `https://index.linkeddata.systems/search/sparql`).
+The Sinatra app also expects `FDPINDEX` (the FDP Index base URL, used at
+startup for `/index/entries/all`) and `FDPSPARQL` (its SPARQL search). Both
+are on `https://index.linkeddata.systems` since the move (2026-12-04): the
+old `https://index.bgv.cbgp.upm.es/` stopped answering TLS from outside, so
+a fresh start pointed at it fails before serving anything.
 
 ## Deliberate design choices worth knowing before touching this code
 
