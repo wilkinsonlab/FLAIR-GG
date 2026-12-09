@@ -1,6 +1,9 @@
 # Provenance for the MCP tools — design spike
 
-Status: **proposal for review, nothing implemented.** Written 2026-12-09.
+Status: **proposal for review, nothing implemented.** Written 2026-12-09;
+updated the same day for the `species_location` tool and VP 0.4.2 (five tools
+now: `keyword_search`, `sparql_query`, `iucn_endangerment_status`,
+`species_location`, plus the shared `RawServiceTypeCall` base).
 
 ## 1. Goal and constraints
 
@@ -24,6 +27,12 @@ Decisions already taken (discussion, 2026-12-09):
 | `keyword_search` | array of `Discoverable` (`source`, `contact`, `resource`, `title`, …) | the matching resource and its vCard URL | index queried, time, keyword echo, VP version |
 | `sparql_query` | array of bare rows | nothing | the query as run (the `LIMIT` is added silently), index, time |
 | `iucn_endangerment_status` (via `RawServiceTypeCall`) | object keyed by provider endpoint URL → raw body or `{"error"}` | the endpoint URL | time, HTTP status, content type, service-type URI, who the bank *is* |
+| `species_location` (standalone, added in 0.4.1) | object keyed by provider endpoint URL → `{records, without_coordinates, rows}` or `{"error"}`; rows are the bank's CSV fields **plus VP-computed** `decimal_latitude`/`decimal_longitude`/`coordinate_format`/`multi_site` | the endpoint URL; the description explains the added columns, but the output does not mark them | time, HTTP status, the `species_name` asked, which fields are the bank's and which the VP's, who the bank *is* |
+
+`species_location` differs from the IUCN tool in two ways that matter here: it
+takes a parameter, and it does **not** return the bank's bytes. `CoordinateParser`
+rewrites each row, so the VP is a *derivation step* between the bank and the
+agent. See section 5b.
 
 Two kinds of provenance, deliberately separated:
 
@@ -130,7 +139,7 @@ sub:pubinfo {
   this: dct:creator <urn:flair-gg:vp:flair-gg-vp-server> ;
     dct:created "2026-12-09T11:17:25Z"^^xsd:dateTime ;
     dct:license <http://rdflicense.appspot.com/rdflicense/cc-by-nc-nd3.0> .
-  <urn:flair-gg:vp:flair-gg-vp-server> dct:hasVersion "0.4.0" .
+  <urn:flair-gg:vp:flair-gg-vp-server> dct:hasVersion "0.4.2" .
 }
 ```
 
@@ -161,6 +170,40 @@ one bank, so "credit each bank" does not map one-to-one.
   structured data the agent has to reason over, and wrapping them in a TriG
   string literal makes them harder to read for little attribution gain.
 
+## 5b. `species_location`: per-bank credit, but not an opaque payload
+
+This tool is per-bank like the IUCN one, so section 3's credit model applies.
+The payload part does not, for two reasons:
+
+- **The VP changes the data.** Each bank's CSV is parsed and the VP adds
+  `decimal_latitude`, `decimal_longitude`, `coordinate_format` (and
+  `multi_site`). Credit must say which fields are the bank's own and which the
+  VP computed, or a wrong conversion would be attributed to the bank. In PROV
+  terms: the delivered rows `prov:wasDerivedFrom` the bank's response *via* a
+  second activity (coordinate normalisation by `CoordinateParser`, VP
+  version), alongside the retrieval activity from section 3. The digest should
+  be of the bank's original CSV bytes (what the bank actually said), which
+  means it can no longer be a digest of the literal that is delivered.
+- **The payload is structured JSON the agent must compute over** (plot, map,
+  count rows left off). Wrapping it in a TriG string literal means escaping
+  every backslash and quote in the JSON, which is error-prone for a model to
+  read back and costs tokens for no gain.
+
+**Recommendation:** for this tool keep the JSON shape and add a `provenance`
+key *inside each bank's value*, next to `records`/`rows`, carrying the same
+facts the nanopub's provenance and pubinfo graphs would: the attributed bank,
+endpoint, retrieved-at, `species_name` as asked, digest of the bank's original
+bytes, and a `derived_fields` list naming the VP-added columns. Fields are
+named from the same PROV/DCT terms, so it can be rendered as a section 3
+nanopub later (assertion = the rows, provenance/pubinfo = this block) if
+nanopubs become the exchange format. The IUCN tool, whose payload really is
+opaque text, is the better first candidate for the full nanopub form.
+
+Note the same split now exists across the tools: opaque text → nanopub;
+structured data the agent computes over → plain provenance block. That is a
+deliberate split, not an inconsistency, but it should be a conscious decision
+(see G).
+
 ## 6. Open decisions
 
 | | Question | Recommendation |
@@ -171,6 +214,8 @@ one bank, so "credit each bank" does not map one-to-one.
 | D | Output shape for the index-derived tools | Plain small provenance object (section 5). |
 | E | Does the nanopub *replace* the bare payload? | Yes for raw service calls: sending both would double the tokens. The agent reads data and credit together. This changes the output shape, so tool descriptions, a version bump and a changelog entry come with it. |
 | F | Signing, trusty URIs, storage, a `get_provenance` tool | Out of scope. Unsigned `urn:` nanopubs need none of them. Revisit only if re-publishable nanopubs become a goal. |
+| G | One provenance form for every tool, or one per payload type? | Per payload type (section 5b): full nanopub for opaque text (IUCN), plain provenance block for structured data (`species_location`, `keyword_search`, `sparql_query`). One shared builder supplies the common facts to both. |
+| H | How should VP-derived fields be credited? | Name them explicitly in the provenance (`derived_fields`) and record the derivation as its own activity, so the bank is never credited with the VP's conversion. Applies to any future tool that post-processes provider data. |
 
 ## 7. Implementation sketch (not for now)
 
@@ -180,7 +225,14 @@ one bank, so "credit each bank" does not map one-to-one.
 - `RawServiceTypeCall.call` returns one nanopub per provider in place of the
   raw body; failed providers get a nanopub whose assertion is the error
   string, so a dead bank is still credited/identified.
+- `SpeciesLocation.call` (which does not inherit from `RawServiceTypeCall`,
+  but reuses its discovery and `Service.execute_get`) gets the per-bank
+  `provenance` block from section 5b. The builder should take the bank's
+  original response body, so the digest covers what the bank sent, before
+  `rows_from_csv` rewrites it.
 - Update each tool's `DESCRIPTION` so the agent knows how to read the new
-  shape and to credit banks by name, and add specs in
+  shape and to credit banks by name. Descriptions are behaviour here:
+  `spec/mcp_tool_descriptions_spec.rb` already pins wording per tool, and the
+  provenance wording should get the same treatment. Add routing/tool specs in
   `spec/mcp_routes_spec.rb` using the existing `stub_vp` pattern.
 - Version bump + `CHANGELOG.md` entry (the output shape changes).
