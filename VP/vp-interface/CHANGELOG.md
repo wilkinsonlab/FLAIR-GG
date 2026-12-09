@@ -18,6 +18,26 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.4] - 2026-12-09
+
+Includes `0.4.3` below, which was built but never deployed (superseded by
+this release the same day).
+
+### Changed
+
+- `species_location`'s description now says what to do when no bank
+  returns any rows and the name may be a synonym, a misspelling or from
+  another taxonomy: tell the user and offer a `wfo_name_match` lookup,
+  then search again with the WFO accepted name. The agent must ask first,
+  so the WFO lookup is a fallback the user agrees to, not a step before
+  every search. Searching only by the accepted name could miss records,
+  since some banks may hold names that WFO lists as synonyms.
+
+Mark Wilkinson raised the question of pointing other tools at the WFO
+mapping and chose the fallback-hint form. Proposed, not yet decided: a
+future tool whose input really is a WFO ID would point at
+`wfo_name_match` in that parameter's own description.
+
 ## [0.4.3] - 2026-12-09
 
 ### Added

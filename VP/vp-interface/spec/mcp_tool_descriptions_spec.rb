@@ -30,6 +30,16 @@ RSpec.describe 'MCP tool descriptions' do
     expect(McpTools::SpeciesLocation::DESCRIPTION).to include('use these fields instead of reproducing it')
   end
 
+  # A fallback offered to the user after an empty search, not a step before
+  # every search: chaining only when the user wants it (Mark Wilkinson,
+  # 2026-12-09), and banks may hold names that WFO lists as synonyms.
+  it 'has species_location offer a WFO lookup after an empty search, only with the user\'s consent' do
+    description = McpTools::SpeciesLocation::DESCRIPTION
+    expect(description).to include('If no bank returns any rows')
+    expect(description).to include('offer to look up its World Flora Online accepted name with wfo_name_match')
+    expect(description).to include('do not call wfo_name_match on your own')
+  end
+
   # Scoped to "WFO IDs are required" so the agent doesn't call it whenever
   # a plant name appears (Mark Wilkinson's requirement, 2026-12-09).
   it 'limits wfo_name_match to when WFO taxon IDs are required, and says when not to call it' do
