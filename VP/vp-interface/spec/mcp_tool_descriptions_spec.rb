@@ -29,4 +29,25 @@ RSpec.describe 'MCP tool descriptions' do
   it 'tells species_location callers to use the converted coordinates, not the notebook parser' do
     expect(McpTools::SpeciesLocation::DESCRIPTION).to include('use these fields instead of reproducing it')
   end
+
+  # Scoped to "WFO IDs are required" so the agent doesn't call it whenever
+  # a plant name appears (Mark Wilkinson's requirement, 2026-12-09).
+  it 'limits wfo_name_match to when WFO taxon IDs are required, and says when not to call it' do
+    description = McpTools::WfoNameMatch::DESCRIPTION
+    # The first line is all an agent sees when it searches its tool list
+    # (Hermes tool search), so the trigger rule has to be in it.
+    first_line = description.lines.first.strip
+    expect(first_line).to include('World Flora Online (WFO) taxon IDs')
+    expect(first_line).to include('Use only when WFO IDs are required')
+    expect(first_line.length).to be <= 140
+    expect(description).to include('Use this tool only when WFO taxon IDs are required')
+    expect(description).to include('Do not call it merely because a plant name appears')
+  end
+
+  it 'tells wfo_name_match callers that alternatives are for the user to choose, and not to chain tools' do
+    description = McpTools::WfoNameMatch::DESCRIPTION
+    expect(description).to include('only low-confidence possibilities, not matches')
+    expect(description).to include('let the user decide')
+    expect(description).to include('Do not pass the results to another tool unless the user asks')
+  end
 end

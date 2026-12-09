@@ -18,6 +18,41 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.3] - 2026-12-09
+
+### Added
+
+- `wfo_name_match` MCP tool (`lib/mcp_tools/wfo_name_match.rb`): gets
+  World Flora Online taxon IDs for a list of plant names (up to 200, or
+  WFO IDs/URIs to look up), for a user whose names come from another
+  source and must be converted to WFO before use with FLAIR-GG. Each input
+  gets one best guess (its WFO ID, name, role and accepted name) with a
+  confidence of high, medium, low or none and a plain-language note, plus
+  up to five other WFO names as low-confidence alternatives. The
+  description tells the agent to show these to the user and let them
+  choose, not to treat them as matches, and not to pass the results to
+  another tool unless asked. It is scoped to "when WFO taxon IDs are
+  required", so a plant name in a question doesn't trigger it.
+
+  Queries WFO's own GraphQL API (list.worldfloraonline.org, 2026-06
+  classification), 50 names per request, not TNRS, which Alberto
+  Camará's BGV/Driada mapping notebooks used (`UPM-Germplasm-Bank/Mappings`,
+  `Jupyter Notebooks/BGV_transformation.ipynb`). TNRS serves a 2023-06
+  WFO snapshot that rewrites *Narcissus bujei* to *N. bugei*, a name the
+  banks don't use. WFO's own homonym/genus fallbacks are left off
+  (they turn "Quercus ilex" into the genus *Quercus*); homonyms are ranked
+  here instead, accepted first. Before sending, "sp."/"spp." and
+  "cf."/"aff." are dropped and a hybrid "x" becomes "×". Blank names are
+  never sent, because they make WFO's server fail the whole request, and
+  if WFO fails a batch the names are retried one by one.
+
+The requirements came from Mark Wilkinson: the tool serves users bringing
+their own lists of taxa, it maps in and out and does nothing else unless
+the user asks, it returns a best guess with clearly labelled
+low-confidence alternatives for the user to choose from, and its
+description restricts it to cases where WFO taxon IDs are required, so it
+isn't triggered by mistake.
+
 ## [0.4.2] - 2026-12-04
 
 ### Fixed

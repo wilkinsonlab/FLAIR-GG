@@ -34,7 +34,8 @@ class VPRoutes < Sinatra::Base
     McpTools::KeywordSearch,
     McpTools::SparqlQuery,
     McpTools::IucnEndangermentStatus,
-    McpTools::SpeciesLocation
+    McpTools::SpeciesLocation,
+    McpTools::WfoNameMatch
   ].freeze
 
   # +tools/list+ result entries, derived from {MCP_TOOL_CLASSES} so the

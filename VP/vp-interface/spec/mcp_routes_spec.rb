@@ -8,7 +8,8 @@ RSpec.describe 'GET /flair-gg-vp-server/mcp', type: :request do
     get '/flair-gg-vp-server/mcp', {}, { 'HTTP_ACCEPT' => 'application/json' }
     body = JSON.parse(last_response.body)
     names = body['tools'].map { |t| t['name'] }
-    expect(names).to eq(%w[keyword_search sparql_query iucn_endangerment_status species_location])
+    expect(names).to eq(%w[keyword_search sparql_query iucn_endangerment_status species_location
+                         wfo_name_match])
   end
 
   it 'returns an HTML page when the browser asks for text/html' do
@@ -39,7 +40,8 @@ RSpec.describe 'POST /flair-gg-vp-server/mcp', type: :request do
     rpc('tools/list')
     body = JSON.parse(last_response.body)
     names = body['result']['tools'].map { |t| t['name'] }
-    expect(names).to eq(%w[keyword_search sparql_query iucn_endangerment_status species_location])
+    expect(names).to eq(%w[keyword_search sparql_query iucn_endangerment_status species_location
+                         wfo_name_match])
     keyword_tool = body['result']['tools'].find { |t| t['name'] == 'keyword_search' }
     expect(keyword_tool['inputSchema']['required']).to eq(['keyword'])
   end
