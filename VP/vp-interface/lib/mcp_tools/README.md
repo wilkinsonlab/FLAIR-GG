@@ -206,6 +206,18 @@ degrees/minutes, decimals that lost their point, ...). Converting on the
 reading side means no bank has to reload its data to match the others;
 the raw values stay in every row next to the converted ones.
 
+## A tool over an outside API
+
+`wfo_name_match.rb` calls an external service (World Flora Online's
+GraphQL API) rather than the FLAIR-GG banks, so it uses neither the VP's
+service discovery nor `RawServiceTypeCall`. It is the example to copy
+for a tool that queries a fixed outside API. It sends many inputs in one
+request (one GraphQL alias per name), keeps one bad input from sinking the
+whole call, and reports its own confidence so the agent can tell the user
+how far to trust each answer. Its spec (`spec/wfo_name_match_spec.rb`)
+stubs the API with WebMock and answers from fixtures keyed by what the
+tool sent, so the specs also check what is sent.
+
 ## Testing
 
 See `spec/mcp_routes_spec.rb` for the pattern: `stub_vp` (from
