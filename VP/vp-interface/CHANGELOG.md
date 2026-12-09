@@ -20,6 +20,9 @@ tag now all aligned to this one number going forward.
 
 ## [0.4.4] - 2026-12-09
 
+Includes `0.4.3` below, which was built but never deployed (superseded by
+this release the same day).
+
 ### Changed
 
 - `species_location`'s description now says what to do when no bank
