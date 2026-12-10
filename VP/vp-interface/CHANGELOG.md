@@ -31,7 +31,16 @@ tag now all aligned to this one number going forward.
   - The description tells the agent to give that line word for word, and
     to write the key out in full as plain text.
 
-Mark Wilkinson spotted the missing key in the deployed 0.4.6 answer.
+- Seed evidence now says how many distinct years it comes from.
+  `bank_seed_collections` and `gbif_seed_samples` carry `years`, and the
+  summary says e.g. "14 collections in 4 years, 1966-2010" or "20 GBIF seed
+  samples, all from 2015, likely one trip". The deployed 0.4.6 answer had
+  told the user to go to Almería in May on the strength of 20 seed samples
+  that are one 2015 trip by the Oslo DNA bank. The description now asks
+  the agent to say when the evidence is a single trip.
+
+Mark Wilkinson spotted the missing key in the deployed 0.4.6 answer and
+agreed to the trip count.
 
 ## [0.4.6] - 2026-12-10
 

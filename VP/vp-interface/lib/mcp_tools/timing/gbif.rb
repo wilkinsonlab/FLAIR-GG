@@ -63,7 +63,7 @@ module McpTools
         inat_share = month_facets(base.merge(basisOfRecord: 'HUMAN_OBSERVATION', datasetKey: INATURALIST_DATASET))
         {
           gbif_herbarium: month_facets(base.merge(basisOfRecord: 'PRESERVED_SPECIMEN')),
-          gbif_seed_samples: month_facets(base.merge(basisOfRecord: %w[LIVING_SPECIMEN MATERIAL_SAMPLE])),
+          gbif_seed_samples: month_facets(base.merge(basisOfRecord: %w[LIVING_SPECIMEN MATERIAL_SAMPLE]), years: true),
           gbif_other_observations: subtract(observations, inat_share)
         }
       end
@@ -105,13 +105,21 @@ module McpTools
           parent: parent && { gadm_id: parent['id'], name: parent['name'] } }
       end
 
-      def month_facets(params)
-        body = Http.get_json("#{API}/occurrence/search",
-                             params.merge(limit: 0, facet: 'month', 'month.facetLimit': 12))
-        counts = Array(body['facets']).find { |f| f['field'] == 'MONTH' }&.fetch('counts', []) || []
-        by_month = counts.to_h { |c| [c['name'].to_i, c['count'].to_i] }
+      # @param years [Boolean] also list the distinct years with records
+      #   (a single year usually means a single collecting trip)
+      def month_facets(params, years: false)
+        facets = { facet: years ? %w[month year] : 'month', 'month.facetLimit': 12 }
+        facets[:'year.facetLimit'] = 300 if years
+        body = Http.get_json("#{API}/occurrence/search", params.merge(limit: 0).merge(facets))
+        by_month = facet_counts(body, 'MONTH')
         months = (1..12).map { |m| by_month[m].to_i }
-        { n: body['count'].to_i, no_month: body['count'].to_i - months.sum, months: months }
+        row = { n: body['count'].to_i, no_month: body['count'].to_i - months.sum, months: months }
+        years ? row.merge(years: facet_counts(body, 'YEAR').keys.sort) : row
+      end
+
+      def facet_counts(body, field)
+        counts = Array(body['facets']).find { |f| f['field'] == field }&.fetch('counts', []) || []
+        counts.to_h { |c| [c['name'].to_i, c['count'].to_i] }
       end
 
       def subtract(all, part)

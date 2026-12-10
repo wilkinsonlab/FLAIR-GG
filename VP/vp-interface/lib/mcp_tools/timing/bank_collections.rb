@@ -147,6 +147,7 @@ module McpTools
         dated = local.select { |r| r[:month].is_a?(Integer) }
         {
           n: dated.size, months: (1..12).map { |m| tally[m].to_i },
+          years: dated.map { |r| r[:date][0, 4].to_i }.uniq.sort,
           set_aside: { year_only: tally[:year_only].to_i, first_of_january: tally[:first_of_january].to_i,
                        no_date: tally[:no_date].to_i, no_coordinates: records.size - placed.size },
           collections: listing(dated, limit)

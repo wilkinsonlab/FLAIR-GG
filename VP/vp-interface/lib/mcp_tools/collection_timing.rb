@@ -51,6 +51,7 @@ module McpTools
       - inat_observations: all iNaturalist sightings. People mostly photograph plants in flower, so this approximates the flowering season.
       - gbif_herbarium: pressed specimens, usually collected in flower or fruit.
       - gbif_other_observations: other sightings in GBIF (iNaturalist's own are not counted twice).
+      bank_seed_collections and gbif_seed_samples also give years: the distinct years with records. One year usually means one collecting trip, so say so: a single trip is weak evidence for planning.
       Seed usually ripens weeks after the flowering peak; the bank and fruit rows show how long for this species.
 
       When an area has under #{THIN} public records, a wider area is added (wider: true), labelled as such. current_season lists iNaturalist sightings in the area from the last recent_days days, to check what is happening this year. chart_url is a picture of all the rows: give it to the user as a link. Copy every link exactly as given.
