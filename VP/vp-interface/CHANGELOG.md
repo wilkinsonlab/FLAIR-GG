@@ -18,6 +18,30 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.7] - 2026-12-10
+
+### Changed
+
+- The `collection_timing` key is now shown to the user as text. In the
+  first 0.4.6 run Hermes gave the four links but no key, because the key
+  was only a JSON field and the agent folded it into the link names.
+  - When the files were saved, `summary` now ends with "Notebook key:
+    <key> (paste it into a FLAIR-GG Jupyter notebook to load the
+    records)."
+  - The description tells the agent to give that line word for word, and
+    to write the key out in full as plain text.
+
+- Seed evidence now says how many distinct years it comes from.
+  `bank_seed_collections` and `gbif_seed_samples` carry `years`, and the
+  summary says e.g. "14 collections in 4 years, 1966-2010" or "20 GBIF seed
+  samples, all from 2015, likely one trip". The deployed 0.4.6 answer had
+  told the user to go to Almería in May on the strength of 20 seed samples
+  that are one 2015 trip by the Oslo DNA bank. The description now asks
+  the agent to say when the evidence is a single trip.
+
+Mark Wilkinson spotted the missing key in the deployed 0.4.6 answer and
+agreed to the trip count.
+
 ## [0.4.6] - 2026-12-10
 
 ### Added

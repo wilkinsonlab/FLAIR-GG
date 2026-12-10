@@ -40,15 +40,35 @@ module McpTools
         return 'no dated seed collections or fruit records (seed usually ripens some weeks after flowering)' \
           unless other&.sum&.positive?
 
-        'no FLAIR-GG bank collections dated here; other seed evidence (GBIF seed samples, iNaturalist fruit ' \
-          "photos) mainly #{season(other)} (#{count(other, 'record')}#{few(other)})"
+        "no FLAIR-GG bank collections dated here; other seed evidence mainly #{season(other)} " \
+          "(#{other_evidence(rows).join('; ')}#{few(other)})"
       end
 
       def seed_season(bank)
         months = bank[:months]
-        years = Array(bank[:collections]).filter_map { |c| c[:date].to_s[0, 4][/\A\d{4}\z/] }.minmax
-        span = years.first ? ", #{years.uniq.join('-')}" : ''
-        "mainly #{season(months)} (#{range(months)}, #{count(months, 'collection')}#{span}#{few(months)})"
+        "mainly #{season(months)} (#{range(months)}, #{count(months, 'collection')}#{years_note(bank[:years])}" \
+          "#{few(months)})"
+      end
+
+      # "20 GBIF seed samples, all from 2015, likely one trip; 2 iNaturalist fruit photos"
+      def other_evidence(rows)
+        gbif = with_records(rows[:gbif_seed_samples])
+        fruit = with_records(rows[:inat_fruiting])
+        [gbif && "#{count(gbif[:months], 'GBIF seed sample')}#{years_note(gbif[:years])}",
+         fruit && count(fruit[:months], 'iNaturalist fruit photo')].compact
+      end
+
+      def with_records(row)
+        usable(row) if usable(row)&.dig(:months)&.sum&.positive?
+      end
+
+      # A single year usually means a single collecting trip.
+      def years_note(years)
+        years = Array(years).map(&:to_i).uniq.sort
+        return '' if years.empty?
+        return ", all from #{years.first}, likely one trip" if years.size == 1
+
+        " in #{years.size} years, #{years.first}-#{years.last}"
       end
 
       # "Apr-May, peak May"

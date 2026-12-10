@@ -309,10 +309,11 @@ RSpec.describe McpTools::CollectionTiming do
   it 'starts with a one-sentence answer per area' do
     result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
     flowering = 'flowering mainly Apr-May, peak Apr/May (20 records)'
-    burgos_seed = 'FLAIR-GG bank seed collections mainly Jun, peak Jun (Jun, 1 collection, 2003, few)'
-    expect(result['summary']).to eq(
+    burgos_seed = 'FLAIR-GG bank seed collections mainly Jun, peak Jun (Jun, 1 collection, all from 2003, ' \
+                  'likely one trip, few)'
+    expect(result['summary'].first(3)).to eq(
       ["Eruca vesicaria in Albacete (Castilla-La Mancha): #{flowering}; FLAIR-GG bank seed collections " \
-       'mainly Jul-Aug, peak Jul/Aug (Jul-Aug, 2 collections, 1995-2010, few).',
+       'mainly Jul-Aug, peak Jul/Aug (Jul-Aug, 2 collections in 2 years, 1995-2010, few).',
        "Eruca vesicaria in Burgos (Castilla y León): #{flowering}; #{burgos_seed}.",
        "Eruca vesicaria in Castilla y León (wider area, for comparison): #{flowering}; #{burgos_seed}."]
     )
@@ -323,10 +324,11 @@ RSpec.describe McpTools::CollectionTiming do
 
     it 'falls back to other seed evidence when no bank collection is dated in the area' do
       rows = { bank_seed_collections: none.merge(collections: []), inat_observations: none, gbif_herbarium: none,
-               gbif_seed_samples: { n: 20, months: [0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0] }, inat_fruiting: none }
+               gbif_seed_samples: { n: 20, months: [0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0], years: [2015] },
+               inat_fruiting: { n: 2, months: [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0] } }
       expect(described_class.sentence('X', { area: 'Almería', rows: rows })).to eq(
         'X in Almería: no dated flowering records; no FLAIR-GG bank collections dated here; other seed evidence ' \
-        '(GBIF seed samples, iNaturalist fruit photos) mainly May, peak May (20 records).'
+        'mainly May, peak May (20 GBIF seed samples, all from 2015, likely one trip; 2 iNaturalist fruit photos).'
       )
     end
 
@@ -349,6 +351,8 @@ RSpec.describe McpTools::CollectionTiming do
       result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
       records = result['records']
       expect(records['key']).to match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+      expect(result['summary'].last).to eq("Notebook key: #{records['key']} (paste it into a FLAIR-GG Jupyter " \
+                                           'notebook to load the records).')
       expect(records['records_csv']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.csv")
       expect(records['nanopub']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.trig")
       url, (body, type) = upload('.csv')
@@ -413,6 +417,7 @@ RSpec.describe McpTools::CollectionTiming do
       stub_request(:put, %r{\Ahttp://ldp\.test/}).to_return(status: 401)
       result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
       expect(result['records']['error']).to start_with('could not save the records to the LDP')
+      expect(result['summary'].join).not_to include('Notebook key')
       expect(result['records']['rows']).to eq(8)
       expect(area(result, 'Albacete')['rows']['bank_seed_collections']['n']).to eq(2)
     end
