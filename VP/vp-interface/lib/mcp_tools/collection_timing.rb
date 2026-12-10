@@ -53,9 +53,9 @@ module McpTools
       - gbif_other_observations: other sightings in GBIF (iNaturalist's own are not counted twice).
       Seed usually ripens weeks after the flowering peak; the bank and fruit rows show how long for this species.
 
-      When an area has under #{THIN} public records, a wider area is added (wider: true), labelled as such. current_season lists iNaturalist sightings in the area from the last recent_days days, to check what is happening this year. chart_url is a picture of all the rows: give it to the user as a link.
+      When an area has under #{THIN} public records, a wider area is added (wider: true), labelled as such. current_season lists iNaturalist sightings in the area from the last recent_days days, to check what is happening this year. chart_url is a picture of all the rows: give it to the user as a link. Copy every link exactly as given.
 
-      records: every record with coordinates in these areas (bank collecting sites, dated or not; GBIF; iNaturalist) is saved as a public CSV, records_csv, with Darwin Core columns (decimalLatitude, decimalLongitude, eventDate, basisOfRecord, license, ...) for ecogeographical maps. answer_json is this answer, and nanopub is a nanopublication saying where both came from. Give the user these links; do not download them. by_source counts the records; capped names sources that had more records than were saved; error means the files could not be saved (the counts above are still valid).
+      records: every record with coordinates in these areas (bank collecting sites, dated or not; GBIF; iNaturalist) is saved as a public CSV, records_csv, with Darwin Core columns (decimalLatitude, decimalLongitude, eventDate, basisOfRecord, license, ...) for ecogeographical maps. answer_json is this answer, and nanopub is a nanopublication saying where both came from. key is the shared name of the three files: give it to the user too, since the FLAIR-GG Jupyter notebooks take it. Give the user these links and the key; do not download them. by_source counts the records; capped names sources that had more records than were saved; error means the files could not be saved (the counts above are still valid).
 
       Answer with: the summary sentences, the evidence and sample sizes behind each (say when they are small or come from a wider area), the chart link and the records links. Let the curator decide; do not pass the results to another tool unless asked. A row with {"error"} means that source failed; report it and use the rest.
     DESCRIPTION
@@ -356,8 +356,12 @@ module McpTools
 
       context = { species: @species, taxa: taxa, providers: providers, started: started, finished: Time.now.utc,
                   areas: areas.map { |a| a[:gadm_id] ? "#{a[:label]} [GADM #{a[:gadm_id]}]" : a[:label] } }
-      Timing::Publication.new(context).publish(@records.rows, answer).merge(summary)
+      publication = Timing::Publication.new(context)
+      inline_chart = answer[:chart_url]
+      answer[:chart_url] = Timing::Chart.stored_url(publication.key)
+      publication.publish(@records.rows, answer).merge(summary)
     rescue StandardError => e
+      answer[:chart_url] = inline_chart if inline_chart
       summary.merge(error: "could not save the records to the LDP: #{e.message[0, 200]}")
     end
 
