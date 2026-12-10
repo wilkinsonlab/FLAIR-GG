@@ -218,6 +218,41 @@ how far to trust each answer. Its spec (`spec/wfo_name_match_spec.rb`)
 stubs the API with WebMock and answers from fixtures keyed by what the
 tool sent, so the specs also check what is sent.
 
+## A tool that combines banks and outside APIs
+
+`collection_timing.rb` answers "when should we go and collect species X
+in these provinces?" by putting month-by-month counts from several
+sources next to each other. It is the example for a tool that mixes the
+banks with outside APIs. Its helpers live in `timing/`:
+
+- `bank_collections.rb`: finds every bank's SPARQL data service through
+  the FDP Index (`edam:format_3790`) and sends each one the same
+  pre-written query. The species name is the only thing filled in, and
+  it is checked against a strict pattern first. The agent never writes
+  SPARQL here. Services that are not germplasm banks (e.g. UniProt) just
+  return no rows. Dates without a real month are set aside, not guessed.
+- `gbif.rb`, `inaturalist.rb`, `http.rb`: the outside APIs. iNaturalist
+  calls are spaced one second apart, as that API asks. Records are placed
+  in provinces with GADM ids (GBIF's geocoder).
+- `summary.rb`: the one-sentence answer per area (main flowering months,
+  seed months, sample sizes).
+- `records.rb`, `record_set.rb`, `publication.rb`: every record with
+  coordinates as a Darwin Core CSV. It is saved in the LDP with the answer
+  and a nanopub about both, built with `../provenance/nanopub.rb` and
+  `../provenance/ldp_store.rb`. Those two are meant for the other tools
+  too.
+- `chart.rb` and `chart_svg.rb`: the chart. The counts travel inside the
+  chart URL (compressed JSON), so nothing is stored. The VP route
+  `GET /flair-gg-vp-server/charts/collection-timing.svg?d=...` checks the
+  data and draws it as SVG.
+
+Each source is its own row and is never blended with the others. If one
+source fails, its rows carry `{"error"}` and the rest still come back.
+The spec (`spec/collection_timing_spec.rb`) fakes GBIF and iNaturalist
+with WebMock and works out each answer from the request parameters.
+WebMock is switched to `flat_array` query notation in that spec because
+GBIF takes repeated parameters (`basisOfRecord=A&basisOfRecord=B`).
+
 ## Testing
 
 See `spec/mcp_routes_spec.rb` for the pattern: `stub_vp` (from
