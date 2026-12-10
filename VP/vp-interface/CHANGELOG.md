@@ -42,6 +42,11 @@ tag now all aligned to this one number going forward.
 Mark Wilkinson spotted the missing key in the deployed 0.4.6 answer and
 agreed to the trip count.
 
+Known limit: in the first Hermes test of 0.4.7 the agent showed the
+Notebook key, links and chart, but paraphrased the summary and dropped
+"likely one trip" (Almería) and "in 4 years" (Albacete). The caveats are
+in the tool's answer and its saved JSON, not always in the agent's words.
+
 ## [0.4.6] - 2026-12-10
 
 ### Added
