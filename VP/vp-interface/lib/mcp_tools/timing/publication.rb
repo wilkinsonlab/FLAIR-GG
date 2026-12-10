@@ -46,11 +46,12 @@ module McpTools
 
       # @param rows [Array<Hash>] {Records} rows
       # @param answer [Hash] the tool's answer (without these links)
-      # @return [Hash] {records_csv:, answer_json:, nanopub:}
+      # @return [Hash] {key:, records_csv:, answer_json:, nanopub:}
       def publish(rows, answer)
         csv = Records.to_csv(rows)
         json = JSON.pretty_generate(answer)
         urls = {
+          key: @key,
           records_csv: Provenance::LdpStore.put("#{@key}.csv", csv, 'text/csv'),
           answer_json: Provenance::LdpStore.put("#{@key}.json", json, 'application/json')
         }

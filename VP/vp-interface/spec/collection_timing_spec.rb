@@ -348,7 +348,9 @@ RSpec.describe McpTools::CollectionTiming do
     it 'saves every source\'s records as one CSV, each record once with all its areas' do
       result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
       records = result['records']
-      expect(records['records_csv']).to match(%r{\Ahttp://ldp\.test/DAV/home/LDP/FLAIR/[0-9a-f-]{36}\.csv\z})
+      expect(records['key']).to match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+      expect(records['records_csv']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.csv")
+      expect(records['nanopub']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.trig")
       url, (body, type) = upload('.csv')
       expect(url).to eq(records['records_csv'])
       expect(type).to eq('text/csv')

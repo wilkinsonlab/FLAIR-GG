@@ -76,6 +76,6 @@ RSpec.describe 'MCP tool descriptions' do
     expect(description).to include('say when they are small or come from a wider area')
     expect(description).to include('chart_url is a picture of all the rows')
     expect(description).to include('do not pass the results to another tool unless asked')
-    expect(description).to include('Give the user these links; do not download them')
+    expect(description).to include('Give the user these links and the key; do not download them')
   end
 end

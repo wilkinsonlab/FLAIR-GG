@@ -20,6 +20,14 @@ tag now all aligned to this one number going forward.
 
 ## [0.4.6] - 2026-12-10
 
+### Added
+
+- `collection_timing` returns the files' shared `key` under `records`, and
+  the agent is told to give it to the user. That way it can be pasted
+  into a FLAIR-GG Jupyter notebook, as with the VP's federated query keys
+  (Mark Wilkinson's request). The files are `<key>.csv`, `<key>.json` and
+  `<key>.trig` under `https://ldp.linkeddata.systems/DAV/home/LDP/FLAIR/`.
+
 ### Fixed
 
 - `collection_timing` chart links broke in Hermes. The link carried all the
