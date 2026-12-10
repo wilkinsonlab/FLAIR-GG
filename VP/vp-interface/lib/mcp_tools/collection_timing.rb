@@ -41,7 +41,7 @@ module McpTools
 
       Use it when someone asks when to go and collect (or find in flower or fruit) a plant species, or which sites to sample on such a trip, in one or more Spanish provinces or autonomous communities, or around a point. Give up to #{MAX_PLACES} places in one call to compare them. Do not use it for where a species occurs (that is species_location) or for anything not about timing.
 
-      summary has one sentence per area, worked out by the tool: the main flowering months and the months seed was collected, with sample sizes. Give it first, as the quick answer.
+      summary has one sentence per area, worked out by the tool: the main flowering months and the months seed was collected, with sample sizes. Its last line is the Notebook key when the records were saved. Give the summary first, as the quick answer, including that line word for word.
 
       For each area it also returns rows of 12 monthly counts (January to December, all years pooled), each {n, months, ...}:
       - bank_seed_collections: dates the FLAIR-GG germplasm banks actually collected this species there. The most direct evidence of when seed was available, but shaped by when collecting trips happened to be scheduled. Dates with no real month (year only, or a 1 January placeholder) are set aside and counted in set_aside; collections lists the individual events (bank, accession, date).
@@ -55,7 +55,7 @@ module McpTools
 
       When an area has under #{THIN} public records, a wider area is added (wider: true), labelled as such. current_season lists iNaturalist sightings in the area from the last recent_days days, to check what is happening this year. chart_url is a picture of all the rows: give it to the user as a link. Copy every link exactly as given.
 
-      records: every record with coordinates in these areas (bank collecting sites, dated or not; GBIF; iNaturalist) is saved as a public CSV, records_csv, with Darwin Core columns (decimalLatitude, decimalLongitude, eventDate, basisOfRecord, license, ...) for ecogeographical maps. answer_json is this answer, and nanopub is a nanopublication saying where both came from. key is the shared name of the three files: give it to the user too, since the FLAIR-GG Jupyter notebooks take it. Give the user these links and the key; do not download them. by_source counts the records; capped names sources that had more records than were saved; error means the files could not be saved (the counts above are still valid).
+      records: every record with coordinates in these areas (bank collecting sites, dated or not; GBIF; iNaturalist) is saved as a public CSV, records_csv, with Darwin Core columns (decimalLatitude, decimalLongitude, eventDate, basisOfRecord, license, ...) for ecogeographical maps. answer_json is this answer, and nanopub is a nanopublication saying where both came from. key is the shared name of the three files. Write it out in full as plain text, labelled "Notebook key", not only inside a link: users copy it into the FLAIR-GG Jupyter notebooks. Give the user these links and the key; do not download them. by_source counts the records; capped names sources that had more records than were saved; error means the files could not be saved (the counts above are still valid).
 
       Answer with: the summary sentences, the evidence and sample sizes behind each (say when they are small or come from a wider area), the chart link and the records links. Let the curator decide; do not pass the results to another tool unless asked. A row with {"error"} means that source failed; report it and use the rest.
     DESCRIPTION
@@ -115,6 +115,8 @@ module McpTools
       banks = bank_thread.value
       answer = result(taxa, areas, unknown, gbif_rows, inat_rows, recent, banks)
       answer[:records] = publish(answer, taxa, areas, banks[:providers], started)
+      key = answer[:records][:key]
+      answer[:summary] << "Notebook key: #{key} (paste it into a FLAIR-GG Jupyter notebook to load the records)." if key
       [{ type: 'text', text: answer.to_json }]
     end
 

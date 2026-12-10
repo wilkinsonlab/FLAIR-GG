@@ -18,6 +18,21 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.7] - 2026-12-10
+
+### Changed
+
+- The `collection_timing` key is now shown to the user as text. In the
+  first 0.4.6 run Hermes gave the four links but no key, because the key
+  was only a JSON field and the agent folded it into the link names.
+  - When the files were saved, `summary` now ends with "Notebook key:
+    <key> (paste it into a FLAIR-GG Jupyter notebook to load the
+    records)."
+  - The description tells the agent to give that line word for word, and
+    to write the key out in full as plain text.
+
+Mark Wilkinson spotted the missing key in the deployed 0.4.6 answer.
+
 ## [0.4.6] - 2026-12-10
 
 ### Added

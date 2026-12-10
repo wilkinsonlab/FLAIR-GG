@@ -310,7 +310,7 @@ RSpec.describe McpTools::CollectionTiming do
     result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
     flowering = 'flowering mainly Apr-May, peak Apr/May (20 records)'
     burgos_seed = 'FLAIR-GG bank seed collections mainly Jun, peak Jun (Jun, 1 collection, 2003, few)'
-    expect(result['summary']).to eq(
+    expect(result['summary'].first(3)).to eq(
       ["Eruca vesicaria in Albacete (Castilla-La Mancha): #{flowering}; FLAIR-GG bank seed collections " \
        'mainly Jul-Aug, peak Jul/Aug (Jul-Aug, 2 collections, 1995-2010, few).',
        "Eruca vesicaria in Burgos (Castilla y León): #{flowering}; #{burgos_seed}.",
@@ -349,6 +349,8 @@ RSpec.describe McpTools::CollectionTiming do
       result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
       records = result['records']
       expect(records['key']).to match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+      expect(result['summary'].last).to eq("Notebook key: #{records['key']} (paste it into a FLAIR-GG Jupyter " \
+                                           'notebook to load the records).')
       expect(records['records_csv']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.csv")
       expect(records['nanopub']).to eq("http://ldp.test/DAV/home/LDP/FLAIR/#{records['key']}.trig")
       url, (body, type) = upload('.csv')
@@ -413,6 +415,7 @@ RSpec.describe McpTools::CollectionTiming do
       stub_request(:put, %r{\Ahttp://ldp\.test/}).to_return(status: 401)
       result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
       expect(result['records']['error']).to start_with('could not save the records to the LDP')
+      expect(result['summary'].join).not_to include('Notebook key')
       expect(result['records']['rows']).to eq(8)
       expect(area(result, 'Albacete')['rows']['bank_seed_collections']['n']).to eq(2)
     end
