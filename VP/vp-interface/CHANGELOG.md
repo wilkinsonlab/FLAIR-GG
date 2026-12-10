@@ -46,6 +46,42 @@ tag now all aligned to this one number going forward.
     last 30 days (configurable).
   - **Provenance:** sources, taxon IDs, GADM area IDs and each bank
     service's record count or error.
+- `collection_timing` also starts its answer with `summary`: one sentence
+  per area, worked out by the tool, giving the main flowering months (peak
+  and sample size) and the months seed was collected (bank collections, or
+  else GBIF seed samples and iNaturalist fruit photos), with years and
+  sample sizes. Example from the live data: "Eruca vesicaria in Albacete
+  (Castilla-La Mancha): flowering mainly Apr-May, peak May (46 records);
+  FLAIR-GG bank seed collections mainly Jul-Aug, peak Jul/Aug (May-Aug, 14
+  collections, 1966-2010)."
+- **Records with coordinates for ecogeographical maps, with a nanopub.**
+  Each call saves three public files in the LDP
+  (`/DAV/home/LDP/FLAIR/<key>.csv|.json|.trig`, like the federated
+  query results) and returns their links under `records`. The files are:
+  - **CSV:** one row per record with coordinates in the areas, from the
+    banks (every collecting site, dated or not), GBIF (without
+    iNaturalist's copies) and iNaturalist.
+    - Columns are Darwin Core terms (`decimalLatitude`,
+      `decimalLongitude`, `eventDate`, `basisOfRecord`, `license`,
+      `recordedBy`, ...) plus `source`, `area` and `phenology`. That is the
+      shape the FLAIR-GG-Analytics notebooks build GeoDataFrames from.
+    - Bank rows keep the bank's own coordinate strings next to the
+      converted ones.
+    - Caps per area: 1,000 GBIF and 600 iNaturalist records. `capped`
+      says when a cap was hit.
+  - **JSON:** the answer itself.
+  - **TriG nanopub** about both files, the first nanopublication the VP
+    stores:
+    - the assertion names the two files with their SHA-256;
+    - the provenance lists every source queried, the fixed SPARQL query,
+      the retrieval times and the VP's own derivation steps;
+    - the pubinfo names the VP and its version.
+
+  The nanopub is unsigned, and the files are public by URL. If the LDP
+  refuses the files, the answer still comes back, with `records.error`.
+  New reusable pieces for the coming VP-wide nanopub work:
+  `lib/mcp_tools/provenance/nanopub.rb` (builder, `rdf-trig` writer) and
+  `lib/mcp_tools/provenance/ldp_store.rb`.
 - Chart route `GET /flair-gg-vp-server/charts/collection-timing.svg?d=...`.
   - The tool returns a `chart_url`. The counts are packed into the URL
     itself, so nothing is stored.
@@ -68,13 +104,22 @@ shaped the design:
 - He asked for the chart.
 - He corrected two wrong turns along the way: the TPF route, and
   mislabelling the Oslo DNA-bank seed samples in GBIF as genebank data.
+- He asked for the records' coordinates, so the same call also feeds the
+  ecogeographical analysis of which populations to sample, and for a
+  quick summary before the download.
+- He decided that this tool's nanopubs are stored in the LDP and public.
+  That reverses the "ephemeral, never stored" line in
+  `PROVENANCE_DESIGN.md` for this tool; the VP-wide nanopub work is next.
 
 Known limits:
 - Bank records without coordinates cannot be placed in an area. That is
   96 of BGV's 196 *E. vesicaria* accessions.
 - iNaturalist fruit tags are sparse.
-- Record coordinates for the ecogeographical maps are not returned yet.
-  They wait on the VP's nanopublication work, which is next.
+- Bank collection events are labelled `basisOfRecord = LIVING_SPECIMEN`,
+  following GBIF's practice for seed-bank accessions. This is an
+  assumption, still to be confirmed.
+- The nanopub credits each bank by its SPARQL endpoint, not by its DCAT
+  publisher (open decision A in `PROVENANCE_DESIGN.md`).
 
 ## [0.4.4] - 2026-12-09
 

@@ -103,12 +103,18 @@ module McpTools
         end
       end
 
+      # Keeps the bank's own coordinate strings next to the converted ones
+      # (the coordinate policy), and how they were read. A cell listing
+      # several sites is placed at the first; +sites+ says how many.
       def self.record(endpoint, row)
-        site = CoordinateParser.parse_pair(row['latitude'], row['longitude']).first || {}
+        sites = CoordinateParser.parse_pair(row['latitude'], row['longitude'])
+        site = sites.first || {}
         {
           bank: endpoint, accession: row['accession_number'], scientific_name: row['scientific_name'],
           date: row['collecting_date'].to_s.strip, month: month_of(row['collecting_date']),
-          latitude: site[:decimal_latitude], longitude: site[:decimal_longitude]
+          latitude: site[:decimal_latitude], longitude: site[:decimal_longitude],
+          verbatim_latitude: row['latitude'].to_s, verbatim_longitude: row['longitude'].to_s,
+          coordinate_format: site[:coordinate_format], sites: sites.size
         }
       end
 

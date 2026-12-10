@@ -64,8 +64,8 @@ RSpec.describe 'MCP tool descriptions' do
   # Santiago's question (BGV curator, 2026-12-10): when to go and collect.
   it 'limits collection_timing to timing questions, in its first line' do
     first_line = McpTools::CollectionTiming::DESCRIPTION.lines.first.strip
-    expect(first_line).to include('flowering, fruiting and seed-collection records')
-    expect(first_line).to include('Use only to time collecting trips')
+    expect(first_line).to include('flowering, fruiting and seed records, with coordinates')
+    expect(first_line).to include('Use only to plan collecting trips')
     expect(first_line.length).to be <= 140
   end
 
@@ -76,5 +76,6 @@ RSpec.describe 'MCP tool descriptions' do
     expect(description).to include('say when they are small or come from a wider area')
     expect(description).to include('chart_url is a picture of all the rows')
     expect(description).to include('do not pass the results to another tool unless asked')
+    expect(description).to include('Give the user these links; do not download them')
   end
 end

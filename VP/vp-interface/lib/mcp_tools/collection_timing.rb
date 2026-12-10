@@ -5,6 +5,10 @@ require_relative 'timing/gbif'
 require_relative 'timing/bank_collections'
 require_relative 'timing/chart'
 require_relative 'timing/chart_svg'
+require_relative 'timing/records'
+require_relative 'timing/record_set'
+require_relative 'timing/publication'
+require_relative 'timing/summary'
 
 module McpTools
   # MCP tool: when to go and collect a plant species in an area.
@@ -29,13 +33,17 @@ module McpTools
     DEFAULT_RECENT_DAYS = 30
     MAX_GEOCODED_SITES = 400
     GEOCODE_THREADS = 8
+    GBIF_RECORD_CAP = 1000 # per area
+    INAT_RECORD_CAP = 600 # per area; iNaturalist asks for about one request a second
 
     DESCRIPTION = <<~DESCRIPTION.freeze
-      Month-by-month flowering, fruiting and seed-collection records for a plant species in Spanish areas. Use only to time collecting trips.
+      Monthly flowering, fruiting and seed records, with coordinates, for a plant species in Spanish areas. Use only to plan collecting trips.
 
-      Use it when someone asks when to go and collect (or find in flower or fruit) a plant species in one or more Spanish provinces or autonomous communities, or around a point. Give up to #{MAX_PLACES} places in one call to compare them. Do not use it for where a species occurs (that is species_location) or for anything not about timing.
+      Use it when someone asks when to go and collect (or find in flower or fruit) a plant species, or which sites to sample on such a trip, in one or more Spanish provinces or autonomous communities, or around a point. Give up to #{MAX_PLACES} places in one call to compare them. Do not use it for where a species occurs (that is species_location) or for anything not about timing.
 
-      For each area it returns rows of 12 monthly counts (January to December, all years pooled), each {n, months, ...}:
+      summary has one sentence per area, worked out by the tool: the main flowering months and the months seed was collected, with sample sizes. Give it first, as the quick answer.
+
+      For each area it also returns rows of 12 monthly counts (January to December, all years pooled), each {n, months, ...}:
       - bank_seed_collections: dates the FLAIR-GG germplasm banks actually collected this species there. The most direct evidence of when seed was available, but shaped by when collecting trips happened to be scheduled. Dates with no real month (year only, or a 1 January placeholder) are set aside and counted in set_aside; collections lists the individual events (bank, accession, date).
       - gbif_seed_samples: seed or living samples in GBIF from other institutions. Also direct seed evidence, usually few.
       - inat_fruiting: iNaturalist photos tagged "fruits or seeds". Direct but sparse.
@@ -47,7 +55,9 @@ module McpTools
 
       When an area has under #{THIN} public records, a wider area is added (wider: true), labelled as such. current_season lists iNaturalist sightings in the area from the last recent_days days, to check what is happening this year. chart_url is a picture of all the rows: give it to the user as a link.
 
-      Answer with: the likely flowering months and seed months per area, the evidence and sample sizes behind each (say when they are small or come from a wider area), and the chart link. Let the curator decide; do not pass the results to another tool unless asked. A row with {"error"} means that source failed; report it and use the rest.
+      records: every record with coordinates in these areas (bank collecting sites, dated or not; GBIF; iNaturalist) is saved as a public CSV, records_csv, with Darwin Core columns (decimalLatitude, decimalLongitude, eventDate, basisOfRecord, license, ...) for ecogeographical maps. answer_json is this answer, and nanopub is a nanopublication saying where both came from. Give the user these links; do not download them. by_source counts the records; capped names sources that had more records than were saved; error means the files could not be saved (the counts above are still valid).
+
+      Answer with: the summary sentences, the evidence and sample sizes behind each (say when they are small or come from a wider area), the chart link and the records links. Let the curator decide; do not pass the results to another tool unless asked. A row with {"error"} means that source failed; report it and use the rest.
     DESCRIPTION
 
     INPUT_SCHEMA = {
@@ -93,6 +103,8 @@ module McpTools
     end
 
     def run
+      started = Time.now.utc
+      @records = Timing::RecordSet.new
       taxa = { inaturalist: capture { @inat.taxon(@species) }, gbif: capture { @gbif.taxon(@species) } }
       requested, unknown = resolve_areas
       areas = requested + wider_areas(requested, taxa[:gbif])
@@ -101,7 +113,9 @@ module McpTools
       gbif_rows = gbif_rows(areas, taxa[:gbif])
       inat_rows, recent = inat_thread.value
       banks = bank_thread.value
-      [{ type: 'text', text: result(taxa, areas, unknown, gbif_rows, inat_rows, recent, banks).to_json }]
+      answer = result(taxa, areas, unknown, gbif_rows, inat_rows, recent, banks)
+      answer[:records] = publish(answer, taxa, areas, banks[:providers], started)
+      [{ type: 'text', text: answer.to_json }]
     end
 
     private
@@ -198,8 +212,17 @@ module McpTools
       areas.map do |area|
         next source_error(taxon, 'GBIF') unless usable?(taxon)
 
+        gbif_records(area, taxon)
         capture { @gbif.monthly_rows(taxon_key: taxon[:key], filter: area[:gbif_filter]) }
       end
+    end
+
+    def gbif_records(area, taxon)
+      found = @gbif.occurrences(taxon_key: taxon[:key], filter: area[:gbif_filter], cap: GBIF_RECORD_CAP)
+      rows = found[:records].map { |o| Timing::Records.from_gbif(o) }
+      @records.add('GBIF', area[:label], rows, capped: found[:capped])
+    rescue StandardError => e
+      @records.error('GBIF', e.message)
     end
 
     # Histograms for every area, then the current season for requested ones.
@@ -213,7 +236,16 @@ module McpTools
       recent = requested.to_h do |area|
         [area[:label], capture { @inat.recent(taxon_id: taxon[:id], filter: inat_filter(area), since: since) }]
       end
+      areas.each { |area| inat_records(area, taxon) }
       [rows, recent]
+    end
+
+    def inat_records(area, taxon)
+      found = @inat.observations(taxon_id: taxon[:id], filter: inat_filter(area), cap: INAT_RECORD_CAP)
+      rows = found[:records].map { |o| Timing::Records.from_inat(o) }
+      @records.add('iNaturalist', area[:label], rows, capped: found[:capped])
+    rescue StandardError => e
+      @records.error('iNaturalist', e.message)
     end
 
     def inat_filter(area)
@@ -232,11 +264,20 @@ module McpTools
       gadm = @point ? {} : geocode(records)
       rows = areas.map do |area|
         inside = ->(r) { inside?(area, r, gadm) }
+        bank_records(area, records, inside)
         Timing::BankCollections.row(records, inside: inside)
       end
       { rows: rows, providers: fetched[:providers] }
     rescue StandardError => e
+      @records.error('FLAIR-GG bank', e.message)
       { rows: areas.map { { error: "FLAIR-GG banks: #{e.message[0, 200]}" } }, providers: {} }
+    end
+
+    # Every bank record placed in the area, dated or not: coverage
+    # analysis needs all collecting sites.
+    def bank_records(area, records, inside)
+      rows = records.select { |r| r[:latitude] && inside.call(r) }.map { |r| Timing::Records.from_bank(r) }
+      @records.add('FLAIR-GG bank', area[:label], rows)
     end
 
     def inside?(area, record, gadm)
@@ -296,6 +337,7 @@ module McpTools
       end
       {
         species: @species,
+        summary: blocks.map { |b| Timing::Summary.sentence(@species, b) },
         taxa: { inaturalist: taxa[:inaturalist], gbif: taxa[:gbif] },
         months: Timing::Chart::MONTHS,
         areas: blocks,
@@ -304,6 +346,19 @@ module McpTools
         chart_url: chart_url(blocks),
         provenance: provenance(banks[:providers])
       }
+    end
+
+    # Saves the records, this answer and a nanopub about both in the LDP.
+    # @return [Hash] their URLs and a summary, or {error:} with the summary
+    def publish(answer, taxa, areas, providers, started)
+      summary = @records.summary
+      return summary.merge(error: 'the LDP is not configured on this VP') unless Provenance::LdpStore.configured?
+
+      context = { species: @species, taxa: taxa, providers: providers, started: started, finished: Time.now.utc,
+                  areas: areas.map { |a| a[:gadm_id] ? "#{a[:label]} [GADM #{a[:gadm_id]}]" : a[:label] } }
+      Timing::Publication.new(context).publish(@records.rows, answer).merge(summary)
+    rescue StandardError => e
+      summary.merge(error: "could not save the records to the LDP: #{e.message[0, 200]}")
     end
 
     def split(rows, keys)

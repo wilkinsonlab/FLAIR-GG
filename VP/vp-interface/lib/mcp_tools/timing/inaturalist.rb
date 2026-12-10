@@ -79,6 +79,26 @@ module McpTools
         }
       end
 
+      PAGE = 200 # iNaturalist's maximum
+
+      # Verifiable observations with their coordinates, oldest first.
+      # @return [Hash] {records: [observation hashes], capped: bool}
+      def observations(taxon_id:, filter:, cap:)
+        records = []
+        page = 1
+        loop do
+          body = throttled_get('/observations', { taxon_id: taxon_id, verifiable: true, per_page: PAGE, page: page,
+                                                  order_by: 'id', order: 'asc' }.merge(filter))
+          results = Array(body['results'])
+          records.concat(results)
+          total = body['total_results'].to_i
+          done = records.size >= [cap, total].min || results.empty?
+          return { records: records.first(cap), capped: total > cap } if done
+
+          page += 1
+        end
+      end
+
       private
 
       def histogram(taxon_id, filter, extra)

@@ -234,6 +234,13 @@ banks with outside APIs. Its helpers live in `timing/`:
 - `gbif.rb`, `inaturalist.rb`, `http.rb`: the outside APIs. iNaturalist
   calls are spaced one second apart, as that API asks. Records are placed
   in provinces with GADM ids (GBIF's geocoder).
+- `summary.rb`: the one-sentence answer per area (main flowering months,
+  seed months, sample sizes).
+- `records.rb`, `record_set.rb`, `publication.rb`: every record with
+  coordinates as a Darwin Core CSV. It is saved in the LDP with the answer
+  and a nanopub about both, built with `../provenance/nanopub.rb` and
+  `../provenance/ldp_store.rb`. Those two are meant for the other tools
+  too.
 - `chart.rb` and `chart_svg.rb`: the chart. The counts travel inside the
   chart URL (compressed JSON), so nothing is stored. The VP route
   `GET /flair-gg-vp-server/charts/collection-timing.svg?d=...` checks the

@@ -2,6 +2,31 @@
 
 require_relative 'spec_helper'
 
+# Records with coordinates for TimingWorld's per-record answers.
+module TimingRecords
+  # One herbarium specimen (in every area) and one iNaturalist copy,
+  # which the tool must leave out.
+  GBIF = [
+    { 'key' => 1, 'datasetKey' => 'herbarium-dataset', 'scientificName' => 'Eruca vesicaria (L.) Cav.',
+      'decimalLatitude' => 38.9, 'decimalLongitude' => -1.8, 'basisOfRecord' => 'PRESERVED_SPECIMEN',
+      'eventDate' => '1990-05-02', 'month' => 5, 'institutionCode' => 'MA', 'catalogNumber' => 'MA-1',
+      'license' => 'http://creativecommons.org/licenses/by/4.0/legalcode' },
+    { 'key' => 2, 'datasetKey' => McpTools::Timing::Gbif::INATURALIST_DATASET, 'decimalLatitude' => 38.0,
+      'decimalLongitude' => -1.0, 'basisOfRecord' => 'HUMAN_OBSERVATION' }
+  ].freeze
+
+  INAT = [
+    { 'id' => 11, 'uri' => 'https://www.inaturalist.org/observations/11', 'observed_on' => '2024-04-03',
+      'geojson' => { 'type' => 'Point', 'coordinates' => [-1.7, 38.8] }, 'obscured' => true,
+      'public_positional_accuracy' => 28_000, 'license_code' => nil, 'taxon' => { 'name' => 'Eruca vesicaria' },
+      'user' => { 'login' => 'someone' },
+      'annotations' => [{ 'controlled_attribute_id' => 12, 'controlled_value_id' => 13 }] },
+    { 'id' => 12, 'uri' => 'https://www.inaturalist.org/observations/12', 'observed_on' => '2025-05-20',
+      'geojson' => { 'type' => 'Point', 'coordinates' => [-1.6, 38.7] }, 'license_code' => 'cc-by',
+      'taxon' => { 'name' => 'Eruca vesicaria' }, 'user' => { 'login' => 'another' } }
+  ].freeze
+end
+
 # A small fake world for collection_timing: GBIF and iNaturalist answer from
 # the request parameters (so the specs also pin what the tool sends), and
 # the banks' SPARQL services are stubbed at Service.execute_get.
@@ -44,6 +69,7 @@ module TimingWorld
 
   def occurrences(request)
     p = params(request)
+    return { 'count' => 2, 'endOfRecords' => true, 'results' => TimingRecords::GBIF } if p['hasCoordinate'].any?
     return { 'count' => TOTALS.fetch(p['gadmGid'].first, 40) } unless p['facet'].any?
 
     basis = p['basisOfRecord']
@@ -100,12 +126,17 @@ module TimingWorld
          end
     rspec.stub_request(:get, %r{\A#{INAT}/observations/histogram\?})
          .to_return { |r| json(histogram(r)) }
-    rspec.stub_request(:get, %r{\A#{INAT}/observations\?})
-         .to_return(json('total_results' => 1, 'results' => [{
-                           'observed_on' => '2026-11-30', 'place_guess' => 'Hellín, Albacete',
-                           'uri' => 'https://www.inaturalist.org/observations/1',
-                           'annotations' => [{ 'controlled_attribute_id' => 12, 'controlled_value_id' => 13 }]
-                         }]))
+    rspec.stub_request(:get, %r{\A#{INAT}/observations\?}).to_return { |r| json(observations(r)) }
+  end
+
+  def observations(request)
+    return { 'total_results' => 2, 'results' => TimingRecords::INAT } if params(request)['per_page'] == ['200']
+
+    { 'total_results' => 1, 'results' => [{
+      'observed_on' => '2026-11-30', 'place_guess' => 'Hellín, Albacete',
+      'uri' => 'https://www.inaturalist.org/observations/1',
+      'annotations' => [{ 'controlled_attribute_id' => 12, 'controlled_value_id' => 13 }]
+    }] }
   end
 
   BANK_CSV = "scientific_name,accession_number,collecting_date,latitude,longitude\r\n" \
@@ -132,8 +163,14 @@ RSpec.describe McpTools::CollectionTiming do
     WebMock::Config.instance.query_values_notation = :subscript
   end
 
+  let(:uploads) { {} }
+
   before do
     TimingWorld.install(self)
+    stub_request(:put, %r{\Ahttp://ldp\.test/DAV/home/LDP/FLAIR/}).to_return do |request|
+      uploads[request.uri.to_s.sub(/:80/, '')] = [request.body, request.headers['Content-Type']]
+      { status: 201 }
+    end
     bank_a = instance_double(Service, endpoint: 'http://a.example.org/sparql')
     bank_b = instance_double(Service, endpoint: 'http://b.example.org/sparql')
     uniprot = instance_double(Service, endpoint: 'http://uniprot.example.org/sparql')
@@ -254,6 +291,116 @@ RSpec.describe McpTools::CollectionTiming do
     expect(data[:species]).to eq('Eruca vesicaria')
     expect(data[:areas].first[:rows][:bank_seed_collections][:months][6]).to eq(1)
     expect(data[:areas].first[:rows][:inat_observations][:n]).to eq(15)
+  end
+
+  it 'starts with a one-sentence answer per area' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
+    flowering = 'flowering mainly Apr-May, peak Apr/May (20 records)'
+    burgos_seed = 'FLAIR-GG bank seed collections mainly Jun, peak Jun (Jun, 1 collection, 2003, few)'
+    expect(result['summary']).to eq(
+      ["Eruca vesicaria in Albacete (Castilla-La Mancha): #{flowering}; FLAIR-GG bank seed collections " \
+       'mainly Jul-Aug, peak Jul/Aug (Jul-Aug, 2 collections, 1995-2010, few).',
+       "Eruca vesicaria in Burgos (Castilla y León): #{flowering}; #{burgos_seed}.",
+       "Eruca vesicaria in Castilla y León (wider area, for comparison): #{flowering}; #{burgos_seed}."]
+    )
+  end
+
+  describe McpTools::Timing::Summary do
+    let(:none) { { n: 0, months: [0] * 12 } }
+
+    it 'falls back to other seed evidence when no bank collection is dated in the area' do
+      rows = { bank_seed_collections: none.merge(collections: []), inat_observations: none, gbif_herbarium: none,
+               gbif_seed_samples: { n: 20, months: [0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0] }, inat_fruiting: none }
+      expect(described_class.sentence('X', { area: 'Almería', rows: rows })).to eq(
+        'X in Almería: no dated flowering records; no FLAIR-GG bank collections dated here; other seed evidence ' \
+        '(GBIF seed samples, iNaturalist fruit photos) mainly May, peak May (20 records).'
+      )
+    end
+
+    it 'says when there is no seed evidence at all, and copes with failed sources' do
+      rows = { bank_seed_collections: { error: 'down' }, inat_observations: { error: 'down' },
+               gbif_herbarium: { n: 3, months: [0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0] } }
+      expect(described_class.sentence('X', { area: 'Burgos', rows: rows })).to eq(
+        'X in Burgos: flowering mainly Mar-Apr, peak Apr (3 records, few); no dated seed collections or fruit ' \
+        'records (seed usually ripens some weeks after flowering).'
+      )
+    end
+  end
+
+  describe 'records with coordinates, saved in the LDP' do
+    def upload(suffix)
+      uploads.find { |url, _| url.end_with?(suffix) }
+    end
+
+    it 'saves every source\'s records as one CSV, each record once with all its areas' do
+      result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
+      records = result['records']
+      expect(records['records_csv']).to match(%r{\Ahttp://ldp\.test/DAV/home/LDP/FLAIR/[0-9a-f-]{36}\.csv\z})
+      url, (body, type) = upload('.csv')
+      expect(url).to eq(records['records_csv'])
+      expect(type).to eq('text/csv')
+      rows = CSV.parse(body, headers: true)
+      expect(rows.headers).to eq(McpTools::Timing::Records::COLUMNS)
+      expect(records['by_source']).to eq('FLAIR-GG bank' => 6, 'GBIF' => 1, 'iNaturalist' => 2)
+
+      specimen = rows.find { |r| r['source'] == 'GBIF' }
+      expect(specimen['area']).to eq('Albacete (Castilla-La Mancha); Burgos (Castilla y León); Castilla y León')
+      expect(specimen['references']).to eq('https://www.gbif.org/occurrence/1')
+
+      bank = rows.select { |r| r['source'] == 'FLAIR-GG bank' }
+      expect(bank.map { |r| r['catalogNumber'] }).to contain_exactly('100', '101', '102', '103', '104', '105')
+      mcpd = bank.find { |r| r['catalogNumber'] == '101' }
+      expect(mcpd.to_h).to include('decimalLatitude' => '38.9', 'verbatimLatitude' => '3854--N',
+                                   'month' => '8', 'basisOfRecord' => 'LIVING_SPECIMEN')
+      expect(bank.find { |r| r['catalogNumber'] == '102' }['month']).to be_nil # year only
+
+      obscured = rows.find { |r| r['references'] == 'https://www.inaturalist.org/observations/11' }
+      expect(obscured.to_h).to include('decimalLatitude' => '38.8', 'decimalLongitude' => '-1.7',
+                                       'coordinateUncertaintyInMeters' => '28000', 'phenology' => 'flowers',
+                                       'license' => 'all rights reserved', 'recordedBy' => 'someone',
+                                       'informationWithheld' => 'location obscured by iNaturalist')
+    end
+
+    it 'saves the answer and a nanopub that names both files by checksum and says where they came from' do
+      result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
+      csv_body = upload('.csv').last.first
+      json_body = upload('.json').last.first
+      expect(JSON.parse(json_body)['chart_url']).to eq(result['chart_url'])
+
+      url, (trig, type) = upload('.trig')
+      expect(url).to eq(result['records']['nanopub'])
+      expect(type).to eq('application/trig')
+      repository = RDF::Repository.new
+      RDF::TriG::Reader.new(trig) { |reader| reader.each_statement { |st| repository << st } }
+      expect(repository.graph_names.map { |g| g.to_s.split('#').last }).to contain_exactly(
+        'Head', 'assertion', 'provenance', 'pubinfo'
+      )
+      digests = repository.query({ predicate: RDF::Vocab::DC.identifier }).map { |st| st.object.to_s }
+      expect(digests).to contain_exactly("sha256:#{Digest::SHA256.hexdigest(csv_body)}",
+                                         "sha256:#{Digest::SHA256.hexdigest(json_body)}")
+      used = repository.query({ predicate: RDF::Vocab::PROV.used }).map { |st| st.object.to_s }
+      expect(used).to include('http://a.example.org/sparql', 'https://api.gbif.org/v1/occurrence/search',
+                              'https://api.inaturalist.org/v1/observations')
+      query = repository.query({ predicate: RDF.value }).first.object.to_s
+      expect(query).to include('fao:0000132', 'LCASE("Eruca vesicaria")')
+      version = repository.query({ predicate: RDF::Vocab::DC.hasVersion }).first.object.to_s
+      expect(version).to eq(File.read('VERSION').strip)
+    end
+
+    it 'says which sources had more records than were saved' do
+      stub_const('McpTools::CollectionTiming::INAT_RECORD_CAP', 1)
+      records = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })['records']
+      expect(records['capped']).to eq(['iNaturalist in Albacete (Castilla-La Mancha)'])
+      expect(records['by_source']['iNaturalist']).to eq(1)
+    end
+
+    it 'still answers when the LDP refuses the files' do
+      stub_request(:put, %r{\Ahttp://ldp\.test/}).to_return(status: 401)
+      result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
+      expect(result['records']['error']).to start_with('could not save the records to the LDP')
+      expect(result['records']['rows']).to eq(8)
+      expect(area(result, 'Albacete')['rows']['bank_seed_collections']['n']).to eq(2)
+    end
   end
 
   describe 'input checks' do

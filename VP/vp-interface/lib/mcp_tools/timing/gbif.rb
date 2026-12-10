@@ -73,6 +73,25 @@ module McpTools
         Http.get_json("#{API}/occurrence/search", { taxonKey: taxon_key, limit: 0 }.merge(filter))['count'].to_i
       end
 
+      PAGE = 300 # GBIF's maximum
+      MAX_PAGES = 10
+
+      # Occurrences with usable coordinates, iNaturalist's copies left out
+      # (they are fetched from iNaturalist itself).
+      # @return [Hash] {records: [GBIF occurrence hashes], capped: bool}
+      def occurrences(taxon_key:, filter:, cap:)
+        kept = []
+        MAX_PAGES.times do |page|
+          body = Http.get_json("#{API}/occurrence/search", { taxonKey: taxon_key, hasCoordinate: true,
+                                                             hasGeospatialIssue: false, limit: PAGE,
+                                                             offset: page * PAGE }.merge(filter))
+          kept.concat(Array(body['results']).reject { |r| r['datasetKey'] == INATURALIST_DATASET })
+          return { records: kept.first(cap), capped: kept.size > cap } if kept.size >= cap
+          return { records: kept, capped: false } if body['endOfRecords']
+        end
+        { records: kept, capped: true }
+      end
+
       private
 
       def gadm_search(name, level)
