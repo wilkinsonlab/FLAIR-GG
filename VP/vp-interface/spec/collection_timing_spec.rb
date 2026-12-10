@@ -1,0 +1,331 @@
+# frozen_string_literal: false
+
+require_relative 'spec_helper'
+
+# A small fake world for collection_timing: GBIF and iNaturalist answer from
+# the request parameters (so the specs also pin what the tool sends), and
+# the banks' SPARQL services are stubbed at Service.execute_get.
+#
+# Areas: Albacete (ESP.4.1_1, 100 GBIF records, not thin), Burgos
+# (ESP.5.2_1, 10 records, thin -> widened to Castilla y León ESP.5_1, 50).
+module TimingWorld
+  module_function
+
+  GBIF = 'https://api.gbif.org/v1'.freeze
+  INAT = 'https://api.inaturalist.org/v1'.freeze
+
+  GADM = {
+    'Albacete' => { 'id' => 'ESP.4.1_1', 'name' => 'Albacete',
+                    'higherRegions' => [{ 'id' => 'ESP', 'name' => 'Spain' },
+                                        { 'id' => 'ESP.4_1', 'name' => 'Castilla-La Mancha' }] },
+    'Burgos' => { 'id' => 'ESP.5.2_1', 'name' => 'Burgos',
+                  'higherRegions' => [{ 'id' => 'ESP', 'name' => 'Spain' },
+                                      { 'id' => 'ESP.5_1', 'name' => 'Castilla y León' }] }
+  }.freeze
+  COMMUNITIES = { 'Castilla y León' => { 'id' => 'ESP.5_1', 'name' => 'Castilla y León',
+                                         'higherRegions' => [{ 'id' => 'ESP', 'name' => 'Spain' }] } }.freeze
+  TOTALS = { 'ESP.4.1_1' => 100, 'ESP.5.2_1' => 10, 'ESP.5_1' => 50 }.freeze
+  INAT_PLACES = { 'Albacete' => 30_017, 'Burgos' => 30_009, 'Castilla y León' => 12_996 }.freeze
+
+  def json(body)
+    { status: 200, body: body.to_json, headers: { 'Content-Type' => 'application/json' } }
+  end
+
+  def params(request)
+    URI.decode_www_form(request.uri.query.to_s).each_with_object(Hash.new { |h, k| h[k] = [] }) do |(k, v), h|
+      h[k] << v
+    end
+  end
+
+  def facets(count, by_month)
+    { 'count' => count,
+      'facets' => [{ 'field' => 'MONTH', 'counts' => by_month.map { |m, c| { 'name' => m.to_s, 'count' => c } } }] }
+  end
+
+  def occurrences(request)
+    p = params(request)
+    return { 'count' => TOTALS.fetch(p['gadmGid'].first, 40) } unless p['facet'].any?
+
+    basis = p['basisOfRecord']
+    if basis == ['PRESERVED_SPECIMEN'] then facets(6, { 5 => 5 }) # one specimen has no month
+    elsif basis == %w[LIVING_SPECIMEN MATERIAL_SAMPLE] then facets(0, {})
+    elsif p['datasetKey'].any? then facets(12, { 4 => 8, 5 => 4 }) # iNaturalist's share
+    else facets(15, { 4 => 10, 5 => 5 })
+    end
+  end
+
+  def gadm_search(request)
+    p = params(request)
+    name = p['q'].first
+    hit = p['gadmLevel'] == ['2'] ? GADM[name] : COMMUNITIES[name]
+    { 'results' => hit ? [hit] : [] }
+  end
+
+  def reverse(request)
+    lat = params(request)['lat'].first.to_f
+    ids = if lat.between?(38, 40) then %w[ESP ESP.4_1 ESP.4.1_1]
+          elsif lat.between?(42, 43) then %w[ESP ESP.5_1 ESP.5.2_1]
+          else %w[ESP]
+          end
+    ids.map { |id| { 'type' => "GADM#{id.count('.')}", 'id' => id } }
+  end
+
+  def histogram(request)
+    months = case params(request)['term_value_id'].first
+             when '13' then { '4' => 3 }
+             when '14' then { '7' => 1 }
+             else { '3' => 2, '4' => 9, '5' => 4 }
+             end
+    { 'results' => { 'month_of_year' => (1..12).to_h { |m| [m.to_s, months[m.to_s].to_i] } } }
+  end
+
+  def install(rspec)
+    match = { 'usageKey' => 5_375_920, 'scientificName' => 'Eruca vesicaria (L.) Cav.', 'matchType' => 'EXACT' }
+    rspec.stub_request(:get, %r{\A#{GBIF}/species/match\?})
+         .with { |r| params(r)['name'] == ['Eruca vesicaria'] }.to_return(json(match))
+    rspec.stub_request(:get, %r{\A#{GBIF}/geocode/gadm/search\?})
+         .to_return { |r| json(gadm_search(r)) }
+    rspec.stub_request(:get, %r{\A#{GBIF}/geocode/reverse\?})
+         .to_return { |r| json(reverse(r)) }
+    rspec.stub_request(:get, %r{\A#{GBIF}/occurrence/search\?})
+         .to_return { |r| json(occurrences(r)) }
+    taxon = { 'id' => 77_058, 'name' => 'Eruca vesicaria', 'rank' => 'species' }
+    rspec.stub_request(:get, %r{\A#{INAT}/taxa\?})
+         .with { |r| params(r)['q'] == ['Eruca vesicaria'] }.to_return(json('results' => [taxon]))
+    rspec.stub_request(:get, %r{\A#{INAT}/places/autocomplete\?})
+         .to_return do |r|
+           name = params(r)['q'].first
+           id = INAT_PLACES[name]
+           json('results' => id ? [{ 'id' => id, 'display_name' => "#{name}, ES", 'admin_level' => 20 }] : [])
+         end
+    rspec.stub_request(:get, %r{\A#{INAT}/observations/histogram\?})
+         .to_return { |r| json(histogram(r)) }
+    rspec.stub_request(:get, %r{\A#{INAT}/observations\?})
+         .to_return(json('total_results' => 1, 'results' => [{
+                           'observed_on' => '2026-11-30', 'place_guess' => 'Hellín, Albacete',
+                           'uri' => 'https://www.inaturalist.org/observations/1',
+                           'annotations' => [{ 'controlled_attribute_id' => 12, 'controlled_value_id' => 13 }]
+                         }]))
+  end
+
+  BANK_CSV = "scientific_name,accession_number,collecting_date,latitude,longitude\r\n" \
+             "Eruca vesicaria,100,2010-07-21,38.9,-1.85\r\n" \
+             "Eruca vesicaria,100,2010-07-21,38.9,-1.85\r\n" \
+             "Eruca vesicaria,101,1995-08,3854--N,00151--W\r\n" \
+             "Eruca vesicaria,102,1960,38.9,-1.85\r\n" \
+             "Eruca vesicaria,103,2001-01-01,38.9,-1.85\r\n" \
+             "Eruca vesicaria,104,,38.9,-1.85\r\n" \
+             "Eruca vesicaria subsp. sativa,105,2003-06-15,42.34,-3.70\r\n" \
+             "Eruca vesicaria,106,2003-07-02,,\r\n".freeze
+end
+
+RSpec.describe McpTools::CollectionTiming do
+  let(:inat) { McpTools::Timing::INaturalist.new(sleeper: ->(_) {}) }
+  let(:today) { Date.new(2026, 12, 10) }
+
+  # GBIF takes repeated parameters (basisOfRecord=A&basisOfRecord=B); WebMock's
+  # default notation would keep only the last one.
+  around do |example|
+    WebMock::Config.instance.query_values_notation = :flat_array
+    example.run
+  ensure
+    WebMock::Config.instance.query_values_notation = :subscript
+  end
+
+  before do
+    TimingWorld.install(self)
+    bank_a = instance_double(Service, endpoint: 'http://a.example.org/sparql')
+    bank_b = instance_double(Service, endpoint: 'http://b.example.org/sparql')
+    uniprot = instance_double(Service, endpoint: 'http://uniprot.example.org/sparql')
+    collection = instance_double(ServiceCollection, allservices: [bank_a, bank_b, bank_a, uniprot])
+    stub_vp(retrieve_sevices: [collection, {}, {}, 'text/csv'])
+    allow(Service).to receive(:execute_get)
+      .with(hash_including(endpoint: 'http://a.example.org/sparql', accept: 'text/csv'))
+      .and_return(instance_double(RestClient::Response, body: TimingWorld::BANK_CSV))
+    allow(Service).to receive(:execute_get)
+      .with(hash_including(endpoint: 'http://b.example.org/sparql'))
+      .and_raise(StandardError, 'connection refused')
+    # A non-germplasm SPARQL service: no rows, header written as "a, b".
+    allow(Service).to receive(:execute_get)
+      .with(hash_including(endpoint: 'http://uniprot.example.org/sparql'))
+      .and_return(instance_double(RestClient::Response,
+                                  body: "scientific_name, accession_number, collecting_date, latitude, longitude\n"))
+  end
+
+  def run(arguments)
+    tool = described_class.new(arguments, inaturalist: inat, today: today)
+    JSON.parse(tool.run.first[:text])
+  end
+
+  def area(result, label_start)
+    result['areas'].find { |a| a['area'].start_with?(label_start) }
+  end
+
+  it 'sends the fixed query with only the species name filled in' do
+    run({ 'species_name' => 'Eruca  vesicaria', 'places' => ['Albacete'] })
+    expect(Service).to have_received(:execute_get).with(
+      endpoint: 'http://a.example.org/sparql', accept: 'text/csv',
+      params: { 'query' => McpTools::Timing::BankCollections::QUERY.sub('|||NAME|||', 'Eruca vesicaria') }
+    ).once # duplicate service entries are queried once
+  end
+
+  it 'counts the bank collections in a province by month and sets aside dates without a real month' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
+    bank = area(result, 'Albacete')['rows']['bank_seed_collections']
+    expect(bank['n']).to eq(2)
+    expect(bank['months'][6]).to eq(1) # July, the duplicate row counted once
+    expect(bank['months'][7]).to eq(1) # August, from a year-month date and MCPD coordinates
+    expect(bank['set_aside']).to eq('year_only' => 1, 'first_of_january' => 1, 'no_date' => 1,
+                                    'no_coordinates' => 1)
+    expect(bank['collections'].map { |c| c['accession'] }).to eq(%w[101 100])
+    expect(result['provenance']['bank_providers'])
+      .to eq('http://a.example.org/sparql' => 7, 'http://b.example.org/sparql' => { 'error' => 'connection refused' },
+             'http://uniprot.example.org/sparql' => 0)
+  end
+
+  it 'reports public data as separate rows and does not count iNaturalist twice through GBIF' do
+    rows = area(run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] }), 'Albacete')['rows']
+    expect(rows['gbif_other_observations']).to eq('n' => 3, 'no_month' => 0,
+                                                  'months' => [0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0])
+    expect(rows['gbif_herbarium']).to include('n' => 6, 'no_month' => 1)
+    expect(rows['gbif_seed_samples']['n']).to eq(0)
+    expect(rows['inat_observations']['n']).to eq(15)
+    expect(rows['inat_flowering']['months'][3]).to eq(3)
+    expect(rows['inat_fruiting']['months'][6]).to eq(1)
+  end
+
+  it 'adds the autonomous community for a thin province, labelled as wider, and stops once it is not thin' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos] })
+    expect(result['areas'].map { |a| [a['area'], a['wider']] }).to eq(
+      [['Albacete (Castilla-La Mancha)', false], ['Burgos (Castilla y León)', false], ['Castilla y León', true]]
+    )
+    expect(area(result, 'Castilla y León')['rows']['bank_seed_collections']['months'][5]).to eq(1)
+    expect(area(result, 'Burgos')['rows']['bank_seed_collections']['months'][5]).to eq(1)
+    expect(area(result, 'Albacete')['rows']['bank_seed_collections']['months'][5]).to eq(0)
+  end
+
+  it 'lists this season\'s iNaturalist sightings for requested areas only' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Burgos'], 'recent_days' => 14 })
+    season = result['current_season']
+    expect(season).to include('days' => 14, 'since' => '2026-11-26')
+    expect(season['by_area'].keys).to eq(['Burgos (Castilla y León)'])
+    expect(season['by_area'].values.first['observations'].first['phenology']).to eq(['flowers'])
+    expect(a_request(:get, %r{/v1/observations\?}).with { |r| TimingWorld.params(r)['d1'] == ['2026-11-26'] })
+      .to have_been_made.once
+  end
+
+  it 'uses a circle for a point and radius, with no widening' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'latitude' => 38.95, 'longitude' => -1.85, 'radius_km' => 20 })
+    expect(result['areas'].size).to eq(1)
+    expect(result['areas'].first['area']).to start_with('Within 20 km of 38.9500, -1.8500')
+    expect(result['areas'].first['rows']['bank_seed_collections']['n']).to eq(2)
+    expect(a_request(:get, %r{/occurrence/search\?})
+             .with { |r| TimingWorld.params(r)['geoDistance'] == ['38.95,-1.85,20.0km'] })
+      .to have_been_made.at_least_once
+    expect(a_request(:get, %r{/observations/histogram\?})
+             .with { |r| TimingWorld.params(r).values_at('lat', 'radius') == [['38.95'], ['20.0']] })
+      .to have_been_made.at_least_once
+    expect(a_request(:get, %r{/geocode/reverse})).not_to have_been_made
+  end
+
+  it 'reports unknown places and carries on with the rest' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Atlantis] })
+    expect(result['unknown_places']).to eq(['Atlantis'])
+    expect(result['areas'].size).to eq(1)
+  end
+
+  it 'raises when no place is found' do
+    expect { run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Atlantis'] }) }
+      .to raise_error(ArgumentError, /no Spanish province or community found for: Atlantis/)
+  end
+
+  it 'keeps going when one source fails' do
+    stub_request(:get, %r{\A#{TimingWorld::INAT}/taxa\?}).to_return(status: 503)
+    rows = area(run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] }), 'Albacete')['rows']
+    expect(rows['inat_observations']['error']).to start_with('iNaturalist:')
+    expect(rows['gbif_herbarium']['n']).to eq(6)
+    expect(rows['bank_seed_collections']['n']).to eq(2)
+  end
+
+  it 'returns a chart link that decodes to the same counts' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
+    expect(result['chart_url']).to start_with('https://vp.linkeddata.systems/flair-gg-vp-server/charts/collection-timing.svg?d=')
+    data = McpTools::Timing::Chart.decode(result['chart_url'].split('?d=').last)
+    expect(data[:species]).to eq('Eruca vesicaria')
+    expect(data[:areas].first[:rows][:bank_seed_collections][:months][6]).to eq(1)
+    expect(data[:areas].first[:rows][:inat_observations][:n]).to eq(15)
+  end
+
+  describe 'input checks' do
+    it 'rejects species names that could alter the query' do
+      expect { described_class.new({ 'species_name' => 'Eruca") } #', 'places' => ['Albacete'] }) }
+        .to raise_error(ArgumentError, /characters that can't be used/)
+    end
+
+    it 'needs places or a point, not both and not neither' do
+      expect do
+        described_class.new({ 'species_name' => 'Eruca vesicaria' })
+      end.to raise_error(ArgumentError, /give places/)
+      expect do
+        described_class.new({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'], 'latitude' => 1,
+                              'longitude' => 1, 'radius_km' => 5 })
+      end.to raise_error(ArgumentError, /not both/)
+      expect { described_class.new({ 'species_name' => 'Eruca vesicaria', 'latitude' => 1, 'longitude' => 1 }) }
+        .to raise_error(ArgumentError, /must all be given/)
+    end
+
+    it 'limits the number of places' do
+      expect { described_class.new({ 'species_name' => 'Eruca vesicaria', 'places' => %w[a b c d e f] }) }
+        .to raise_error(ArgumentError, /at most 5/)
+    end
+  end
+end
+
+RSpec.describe McpTools::Timing::Chart do
+  let(:row) { { n: 3, months: [0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0] } }
+
+  def token_for(**overrides)
+    areas = [{ label: 'Albacete', wider: false, rows: { inat_observations: row } }]
+    url = described_class.url(species: 'Eruca vesicaria', generated: '2026-12-10', areas: areas, **overrides)
+    url.split('?d=').last
+  end
+
+  it 'escapes text in the SVG' do
+    token = described_class.url(species: '<script>alert(1)</script>', generated: 'x',
+                                areas: [{ label: 'A & B', wider: true, rows: { inat_observations: row } }])
+                           .split('?d=').last
+    svg = McpTools::Timing::ChartSvg.render(described_class.decode(token))
+    expect(svg).not_to include('<script>')
+    expect(svg).to include('&lt;script&gt;', 'Wider area for comparison: A &amp; B')
+  end
+
+  it 'rejects tampered or malformed data' do
+    payload = { 'a' => [{ 'l' => 'x', 'r' => { 'inat_observations' => [1, -1] } }] }
+    bad_rows = Base64.urlsafe_encode64(Zlib::Deflate.deflate(payload.to_json), padding: false)
+    [nil, '', 'not-base64!', 'x' * 7000, bad_rows].each do |token|
+      expect { described_class.decode(token) }.to raise_error(ArgumentError, /chart data/)
+    end
+  end
+
+  it 'drops rows it does not know' do
+    payload = { 'a' => [{ 'l' => 'x', 'r' => { 'evil' => [0] * 13, 'inat_observations' => [1] + ([0] * 12) } }] }
+    token = Base64.urlsafe_encode64(Zlib::Deflate.deflate(payload.to_json), padding: false)
+    expect(described_class.decode(token)[:areas].first[:rows].keys).to eq([:inat_observations])
+  end
+
+  describe 'GET /flair-gg-vp-server/charts/collection-timing.svg', type: :request do
+    it 'serves the chart as SVG' do
+      stub_vp
+      get '/flair-gg-vp-server/charts/collection-timing.svg', d: token_for
+      expect(last_response.status).to eq(200)
+      expect(last_response.content_type).to include('image/svg+xml')
+      expect(last_response.body).to include('When to collect Eruca vesicaria', 'Albacete')
+    end
+
+    it 'answers 400 for bad data' do
+      stub_vp
+      get '/flair-gg-vp-server/charts/collection-timing.svg', d: 'garbage'
+      expect(last_response.status).to eq(400)
+    end
+  end
+end

@@ -1,0 +1,104 @@
+require 'base64'
+require 'json'
+require 'zlib'
+
+module McpTools
+  module Timing
+    # The collection-timing chart: a month-by-source heat strip per area,
+    # drawn server-side as SVG so every agent and client gets the same
+    # picture (an image, not HTML an agent might paste as source).
+    #
+    # Stateless: {url} packs the monthly counts into the chart URL itself
+    # (JSON, deflated, base64url), and the VP's chart route {render}s them.
+    # Nothing is stored and no source is queried again. The token comes
+    # back from the outside world, so {decode} validates every field;
+    # {ChartSvg} draws it, XML-escaping all text.
+    module Chart
+      ROWS = [
+        [:bank_seed_collections, 'FLAIR-GG bank collections', :seed],
+        [:gbif_seed_samples, 'GBIF seed / living samples', :seed],
+        [:inat_fruiting, 'iNaturalist: fruits or seeds', :seed],
+        [:inat_flowering, 'iNaturalist: flowers', :flower],
+        [:inat_observations, 'iNaturalist: all observations', :flower],
+        [:gbif_herbarium, 'GBIF herbarium specimens', :flower],
+        [:gbif_other_observations, 'GBIF other observations', :flower]
+      ].freeze
+      ROW_KEYS = ROWS.map { |key, _, _| key.to_s }.freeze
+
+      MONTHS = %w[Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec].freeze
+      MAX_AREAS = 8
+      MAX_TOKEN = 6000
+      MAX_COUNT = 10_000_000
+
+      BASE_URL = ENV.fetch('VP_PUBLIC_URL', 'https://vp.linkeddata.systems').chomp('/')
+      PATH = '/flair-gg-vp-server/charts/collection-timing.svg'.freeze
+
+      module_function
+
+      # @param species [String]
+      # @param areas [Array<Hash>] {label:, wider: bool, rows: {key => {n:, months:}}}
+      # @return [String] the chart URL
+      def url(species:, areas:, generated:)
+        payload = {
+          's' => species, 'g' => generated,
+          'a' => areas.map do |a|
+            { 'l' => a[:label], 'w' => a[:wider] ? 1 : 0,
+              'r' => a[:rows].to_h { |k, row| [k.to_s, packed(row)] } }
+          end
+        }
+        "#{BASE_URL}#{PATH}?d=#{Base64.urlsafe_encode64(Zlib::Deflate.deflate(payload.to_json), padding: false)}"
+      end
+
+      # n on the chart counts records with a known month, as its legend
+      # says (GBIF's own n also includes records without one).
+      def packed(row)
+        months = row[:months].map(&:to_i)
+        [months.sum, *months]
+      end
+
+      # @return [Hash] the validated payload
+      # @raise [ArgumentError] if the token is not a well-formed chart
+      def decode(token)
+        raise ArgumentError, 'missing or oversized chart data' if token.to_s.empty? || token.size > MAX_TOKEN
+
+        inflater = Zlib::Inflate.new
+        json = inflater.inflate(Base64.urlsafe_decode64(token))
+        inflater.close
+        raise ArgumentError, 'chart data too large' if json.bytesize > 100_000
+
+        validate(JSON.parse(json))
+      rescue Zlib::Error, ArgumentError, JSON::ParserError => e
+        raise ArgumentError, "invalid chart data (#{e.class.name.split('::').last})"
+      end
+
+      def validate(data)
+        raise ArgumentError, 'bad chart' unless data.is_a?(Hash) && data['a'].is_a?(Array)
+        raise ArgumentError, 'too many areas' if data['a'].size > MAX_AREAS
+
+        { species: text(data['s'], 100), generated: text(data['g'], 40), areas: data['a'].map { |a| area(a) } }
+      end
+
+      def area(area)
+        raise ArgumentError, 'bad area' unless area.is_a?(Hash) && area['r'].is_a?(Hash)
+
+        { label: text(area['l'], 90), wider: area['w'] == 1,
+          rows: area['r'].slice(*ROW_KEYS).to_h { |key, values| [key.to_sym, counts(values)] } }
+      end
+
+      def counts(values)
+        valid = values.is_a?(Array) && values.size == 13 && values.all? { |v| count?(v) }
+        raise ArgumentError, 'bad counts' unless valid
+
+        { n: values[0], months: values[1..] }
+      end
+
+      def count?(value)
+        value.is_a?(Integer) && value.between?(0, MAX_COUNT)
+      end
+
+      def text(value, max)
+        value.to_s[0, max]
+      end
+    end
+  end
+end

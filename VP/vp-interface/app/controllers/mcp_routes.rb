@@ -35,7 +35,8 @@ class VPRoutes < Sinatra::Base
     McpTools::SparqlQuery,
     McpTools::IucnEndangermentStatus,
     McpTools::SpeciesLocation,
-    McpTools::WfoNameMatch
+    McpTools::WfoNameMatch,
+    McpTools::CollectionTiming
   ].freeze
 
   # +tools/list+ result entries, derived from {MCP_TOOL_CLASSES} so the
@@ -67,6 +68,21 @@ class VPRoutes < Sinatra::Base
   get %r{/flair-gg-vp-server/mcp/?} do
     @tools = MCP_TOOLS
     respond_with(html_view: :mcp_layout, json_body: { tools: @tools })
+  end
+
+  # Chart for a {McpTools::CollectionTiming} result. The counts travel in
+  # the +d+ parameter (compressed JSON, see {McpTools::Timing::Chart.url}),
+  # so nothing is stored server-side and the link keeps working. The data
+  # are validated (known rows, 13 bounded integers each) before rendering.
+  #
+  # @return [String] an SVG image, or 400 if +d+ is not a valid chart
+  get '/flair-gg-vp-server/charts/collection-timing.svg' do
+    data = McpTools::Timing::Chart.decode(params['d'])
+    content_type 'image/svg+xml'
+    cache_control :public, max_age: 86_400
+    McpTools::Timing::ChartSvg.render(data)
+  rescue ArgumentError => e
+    halt 400, { 'Content-Type' => 'text/plain' }, e.message
   end
 
   # @!method post_mcp(body)

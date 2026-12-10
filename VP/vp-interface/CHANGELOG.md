@@ -18,6 +18,64 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.5] - 2026-12-10
+
+### Added
+
+- `collection_timing` MCP tool (`lib/mcp_tools/collection_timing.rb`,
+  helpers in `lib/mcp_tools/timing/`). Given a plant species and up to
+  five Spanish provinces or autonomous communities (or a point and a
+  radius), it returns 12 monthly counts per source, all years pooled:
+  - the FLAIR-GG banks' own collecting dates (MCPD collecting date,
+    `fao:0000132`);
+  - GBIF herbarium specimens, seed/living samples and other observations;
+  - iNaturalist observations, plus those tagged as flowering or fruiting.
+
+  Sources stay separate rows: bank collection dates and seed samples are
+  direct seed evidence, while the rest mostly show the flowering season.
+  - **Bank data:** one fixed, pre-written SPARQL query goes to every
+    bank's existing SPARQL data service, found through the FDP Index. The
+    agent never composes a query, and the banks need no new service.
+  - **Bank dates:** year-only dates, 1 January placeholders and missing
+    dates are counted as set aside, never placed in a month.
+  - **Avoiding double counts:** iNaturalist's research-grade records in
+    GBIF are subtracted so they are not counted twice.
+  - **Thin areas:** a province with fewer than 30 GBIF records gets its
+    autonomous community (then Spain) added as a labelled wider area.
+  - **This season:** the answer also lists iNaturalist sightings from the
+    last 30 days (configurable).
+  - **Provenance:** sources, taxon IDs, GADM area IDs and each bank
+    service's record count or error.
+- Chart route `GET /flair-gg-vp-server/charts/collection-timing.svg?d=...`.
+  - The tool returns a `chart_url`. The counts are packed into the URL
+    itself, so nothing is stored.
+  - The route checks the data (known rows, bounded integers, escaped
+    text) and draws one heat strip per area and source: orange for seed
+    evidence, blue for flowering/presence, with hover counts and dark
+    mode.
+
+The question came from Santiago (curator, BGV): when should a seed-collecting
+trip for *Eruca vesicaria* go to Burgos, Albacete or Almería? Mark Wilkinson
+shaped the design:
+- He asked for flowering and fruiting both to be reported, and for a
+  current-season check alongside the long-term pattern.
+- He chose one purpose-built tool.
+- He checked that collecting dates are in the banks' data model, and ran
+  the federated queries that showed about 97% of collection events carry
+  one.
+- He proposed sending a fixed query to the banks' existing SPARQL services
+  instead of building new bank services.
+- He asked for the chart.
+- He corrected two wrong turns along the way: the TPF route, and
+  mislabelling the Oslo DNA-bank seed samples in GBIF as genebank data.
+
+Known limits:
+- Bank records without coordinates cannot be placed in an area. That is
+  96 of BGV's 196 *E. vesicaria* accessions.
+- iNaturalist fruit tags are sparse.
+- Record coordinates for the ecogeographical maps are not returned yet.
+  They wait on the VP's nanopublication work, which is next.
+
 ## [0.4.4] - 2026-12-09
 
 Includes `0.4.3` below, which was built but never deployed (superseded by
