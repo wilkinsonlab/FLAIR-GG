@@ -32,6 +32,8 @@ module McpTools
 
       BASE_URL = ENV.fetch('VP_PUBLIC_URL', 'https://vp.linkeddata.systems').chomp('/')
       PATH = '/flair-gg-vp-server/charts/collection-timing.svg'.freeze
+      STORED_PATH = '/flair-gg-vp-server/charts/collection-timing/'.freeze
+      KEY = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
       module_function
 
@@ -39,14 +41,40 @@ module McpTools
       # @param areas [Array<Hash>] {label:, wider: bool, rows: {key => {n:, months:}}}
       # @return [String] the chart URL
       def url(species:, areas:, generated:)
-        payload = {
+        token = Base64.urlsafe_encode64(Zlib::Deflate.deflate(payload(species, areas, generated).to_json),
+                                        padding: false)
+        "#{BASE_URL}#{PATH}?d=#{token}"
+      end
+
+      # The short form, used when the answer is saved in the LDP: an agent
+      # copies a 36-character key reliably, but has been seen to garble the
+      # ~600 characters of an inline token (Hermes, 2026-12-10).
+      def stored_url(key)
+        "#{BASE_URL}#{STORED_PATH}#{key}.svg"
+      end
+
+      # @param answer [Hash] a saved collection_timing answer (parsed JSON)
+      # @return [Hash] the validated payload, as from {decode}
+      # @raise [ArgumentError] if the answer has no usable areas
+      def from_answer(answer)
+        raise ArgumentError, 'not a collection_timing answer' unless answer.is_a?(Hash) && answer['areas'].is_a?(Array)
+
+        areas = answer['areas'].map do |area|
+          rows = area['rows'].to_h.select { |_, row| row.is_a?(Hash) && row['months'].is_a?(Array) }
+          { label: area['area'], wider: area['wider'],
+            rows: rows.transform_values { |row| { months: row['months'] } } }
+        end
+        validate(payload(answer['species'], areas, answer.dig('provenance', 'queried')))
+      end
+
+      def payload(species, areas, generated)
+        {
           's' => species, 'g' => generated,
           'a' => areas.map do |a|
             { 'l' => a[:label], 'w' => a[:wider] ? 1 : 0,
               'r' => a[:rows].to_h { |k, row| [k.to_s, packed(row)] } }
           end
         }
-        "#{BASE_URL}#{PATH}?d=#{Base64.urlsafe_encode64(Zlib::Deflate.deflate(payload.to_json), padding: false)}"
       end
 
       # n on the chart counts records with a known month, as its legend

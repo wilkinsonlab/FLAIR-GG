@@ -85,6 +85,21 @@ class VPRoutes < Sinatra::Base
     halt 400, { 'Content-Type' => 'text/plain' }, e.message
   end
 
+  # Chart for a {McpTools::CollectionTiming} answer saved in the LDP,
+  # by its key: the short link the tool returns when the save worked.
+  #
+  # @return [String] an SVG image; 404 if no answer is saved under the key
+  get %r{/flair-gg-vp-server/charts/collection-timing/(\h{8}-\h{4}-\h{4}-\h{4}-\h{12})\.svg} do |key|
+    data = McpTools::Timing::Chart.from_answer(McpTools::Timing::Publication.saved_answer(key))
+    content_type 'image/svg+xml'
+    cache_control :public, max_age: 86_400 # a saved answer never changes
+    McpTools::Timing::ChartSvg.render(data)
+  rescue RestClient::NotFound
+    halt 404, { 'Content-Type' => 'text/plain' }, 'no saved answer under this key'
+  rescue ArgumentError, JSON::ParserError => e
+    halt 400, { 'Content-Type' => 'text/plain' }, e.message
+  end
+
   # @!method post_mcp(body)
   # Single JSON-RPC 2.0 endpoint implementing the MCP Streamable HTTP transport.
   #

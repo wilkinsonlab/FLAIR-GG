@@ -5,6 +5,8 @@ require_relative '../provenance/ldp_store'
 require_relative '../provenance/nanopub'
 require_relative 'bank_collections'
 require_relative 'records'
+require_relative 'chart'
+require_relative 'http'
 
 module McpTools
   module Timing
@@ -26,6 +28,17 @@ module McpTools
 
       # @param context [Hash] species:, taxa:, areas: (labels and GADM ids),
       #   providers: (bank endpoint => count or error), started:, finished:
+      attr_reader :key
+
+      # A saved answer, for drawing its chart.
+      # @param key [String] a UUID, checked here: it is part of a URL
+      # @return [Hash] the parsed answer
+      def self.saved_answer(key)
+        raise ArgumentError, 'not a chart key' unless key.match?(Chart::KEY)
+
+        Http.get_json(Provenance::LdpStore.url_for("#{key}.json"))
+      end
+
       def initialize(context, key: SecureRandom.uuid)
         @context = context
         @key = key

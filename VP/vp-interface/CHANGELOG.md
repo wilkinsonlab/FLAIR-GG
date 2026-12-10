@@ -18,6 +18,25 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.6] - 2026-12-10
+
+### Fixed
+
+- `collection_timing` chart links broke in Hermes. The link carried all the
+  counts in about 600 characters of compressed data. The model garbled it
+  while copying it into its answer: the first ~60% was intact, then the
+  characters changed and the rest was missing. The chart route rejected it
+  ("invalid chart data").
+  - When the answer is saved in the LDP, the link is now short:
+    `/flair-gg-vp-server/charts/collection-timing/<key>.svg`. The VP reads
+    the saved `<key>.json` and draws the chart from it, which is the same
+    checksummed snapshot the nanopub describes.
+  - The long link is used only when the save fails.
+  - The tool description now asks the agent to copy every link exactly.
+
+Mark Wilkinson found the broken chart in the first Hermes run of 0.4.5 and
+sent the failing link, which showed where the corruption began.
+
 ## [0.4.5] - 2026-12-10
 
 ### Added

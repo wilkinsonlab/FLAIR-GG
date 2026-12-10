@@ -284,13 +284,26 @@ RSpec.describe McpTools::CollectionTiming do
     expect(rows['bank_seed_collections']['n']).to eq(2)
   end
 
-  it 'returns a chart link that decodes to the same counts' do
+  it 'returns a short chart link to the saved answer, drawn from the same counts' do
     result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
-    expect(result['chart_url']).to start_with('https://vp.linkeddata.systems/flair-gg-vp-server/charts/collection-timing.svg?d=')
-    data = McpTools::Timing::Chart.decode(result['chart_url'].split('?d=').last)
+    key = result['records']['answer_json'][/\h{8}-\h{4}-\h{4}-\h{4}-\h{12}/]
+    expect(result['chart_url'])
+      .to eq("https://vp.linkeddata.systems/flair-gg-vp-server/charts/collection-timing/#{key}.svg")
+    saved = JSON.parse(uploads.find { |url, _| url.end_with?('.json') }.last.first)
+    expect(saved['chart_url']).to eq(result['chart_url'])
+    data = McpTools::Timing::Chart.from_answer(saved)
     expect(data[:species]).to eq('Eruca vesicaria')
     expect(data[:areas].first[:rows][:bank_seed_collections][:months][6]).to eq(1)
     expect(data[:areas].first[:rows][:inat_observations][:n]).to eq(15)
+  end
+
+  it 'falls back to a chart link carrying the counts when the answer could not be saved' do
+    stub_request(:put, %r{\Ahttp://ldp\.test/}).to_return(status: 500)
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'] })
+    expect(result['chart_url'])
+      .to start_with('https://vp.linkeddata.systems/flair-gg-vp-server/charts/collection-timing.svg?d=')
+    data = McpTools::Timing::Chart.decode(result['chart_url'].split('?d=').last)
+    expect(data[:areas].first[:rows][:bank_seed_collections][:months][6]).to eq(1)
   end
 
   it 'starts with a one-sentence answer per area' do
@@ -467,6 +480,34 @@ RSpec.describe McpTools::Timing::Chart do
       expect(last_response.status).to eq(200)
       expect(last_response.content_type).to include('image/svg+xml')
       expect(last_response.body).to include('When to collect Eruca vesicaria', 'Albacete')
+    end
+
+    describe 'by the key of a saved answer' do
+      let(:key) { '0f8fad5b-d9cb-469f-a165-70867728950e' }
+      let(:saved_url) { "http://ldp.test/DAV/home/LDP/FLAIR/#{key}.json" }
+
+      it 'draws the chart from the answer saved in the LDP' do
+        stub_vp
+        answer = { 'species' => 'Eruca vesicaria', 'provenance' => { 'queried' => '2026-12-10' },
+                   'areas' => [{ 'area' => 'Albacete', 'wider' => false,
+                                 'rows' => { 'inat_observations' => { 'n' => 3, 'months' => row[:months] },
+                                             'gbif_herbarium' => { 'error' => 'GBIF: down' } } }] }
+        stub_request(:get, saved_url).to_return(status: 200, body: answer.to_json)
+        get "/flair-gg-vp-server/charts/collection-timing/#{key}.svg"
+        expect(last_response.status).to eq(200)
+        expect(last_response.content_type).to include('image/svg+xml')
+        expect(last_response.body).to include('When to collect Eruca vesicaria', 'iNaturalist: all observations')
+        expect(last_response.body).not_to include('GBIF herbarium specimens')
+      end
+
+      it 'answers 404 when nothing is saved under the key, or the key is not a UUID' do
+        stub_vp
+        stub_request(:get, saved_url).to_return(status: 404)
+        get "/flair-gg-vp-server/charts/collection-timing/#{key}.svg"
+        expect(last_response.status).to eq(404)
+        get '/flair-gg-vp-server/charts/collection-timing/..%2F..%2Fsecret.svg'
+        expect(last_response.status).to eq(404)
+      end
     end
 
     it 'answers 400 for bad data' do
