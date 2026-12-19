@@ -110,11 +110,13 @@ RSpec.describe VP do
 
     it 'GETs each endpoint (no _request_body) and uploads the aggregated results' do
       params = { 'endpoint' => ['http://ep1'], 'accept' => 'application/json' }
-      result = instance_double('RestClient::Response', body: 'the body')
+      result = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
       expect(Service).to receive(:execute_get)
         .with(endpoint: 'http://ep1', params: {}, accept: 'application/json').and_return(result)
       expect(vp).to receive(:process_and_upload_output)
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
+      expect(vp).to receive(:publish_service_nanopubs)
+        .with(hash_including(location: 'http://ldp.example.org/upload', results: { 'http://ep1' => 'the body' }))
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
                                                               { 'http://ep1' => 'the body' }])
@@ -122,9 +124,10 @@ RSpec.describe VP do
 
     it 'POSTs each endpoint when _request_body is present' do
       params = { 'endpoint' => ['http://ep1'], '_request_body' => '{"a":1}' }
-      result = instance_double('RestClient::Response', body: 'posted body')
+      result = instance_double('RestClient::Response', body: 'posted body', code: 200, headers: {})
       expect(Service).to receive(:execute_post).with(endpoint: 'http://ep1', body: params).and_return(result)
       expect(vp).to receive(:process_and_upload_output).and_return('http://ldp.example.org/upload')
+      allow(vp).to receive(:publish_service_nanopubs)
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
                                                               { 'http://ep1' => 'posted body' }])
@@ -134,15 +137,43 @@ RSpec.describe VP do
   describe '#execute_data_services_api' do
     it 'GETs each endpoint in service_list and uploads the aggregated results' do
       json = { 'service_list' => ['http://ep1'], 'accept' => 'application/json' }
-      result = instance_double('RestClient::Response', body: 'the body')
+      result = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
       expect(Service).to receive(:execute_get).with(endpoint: 'http://ep1', params: {}, accept: 'application/json')
                                               .and_return(result)
       expect(vp).to receive(:process_and_upload_output)
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
+      expect(vp).to receive(:publish_service_nanopubs)
+        .with(hash_including(location: 'http://ldp.example.org/upload', servicetype: nil))
 
       expect(vp.execute_data_services_api(json: json)).to eq(
         ['http://ldp.example.org/upload', { 'http://ep1' => 'the body' }]
       )
+    end
+  end
+
+  describe '#publish_service_nanopubs' do
+    let(:call) do
+      ServiceNanopubs::Call.new(endpoint: 'http://ep1', http_method: 'GET', request: '{}', started: Time.now.utc,
+                                finished: Time.now.utc, status: 200, content_type: 'text/csv', body: 'a,b')
+    end
+
+    it 'saves <key>.nq next to the results' do
+      stub_request(:put, 'http://ldp.test/DAV/home/LDP/FLAIR/abc.nq').to_return(status: 201)
+      url = vp.publish_service_nanopubs(location: 'http://ldp.test/DAV/home/LDP/FLAIR/abc',
+                                        results: { 'http://ep1' => 'a,b' }, calls: [call], servicetype: nil)
+      expect(url).to eq('http://ldp.test/DAV/home/LDP/FLAIR/abc.nq')
+    end
+
+    it 'does nothing when the results were not saved' do
+      expect(vp.publish_service_nanopubs(location: nil, results: {}, calls: [call], servicetype: nil)).to be_nil
+    end
+
+    it 'returns nil, without raising, when the LDP refuses the nanopubs' do
+      stub_request(:put, 'http://ldp.test/DAV/home/LDP/FLAIR/abc.nq').to_return(status: 500)
+      expect do
+        expect(vp.publish_service_nanopubs(location: 'http://ldp.test/DAV/home/LDP/FLAIR/abc',
+                                           results: {}, calls: [call], servicetype: nil)).to be_nil
+      end.to output(/could not save the DataService nanopubs/).to_stderr
     end
   end
 end

@@ -18,6 +18,32 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.8] - 2026-12-19
+
+### Added
+
+- DataService executions now save nanopublications next to their results.
+  The results are saved as before (`<key>` in the LDP, provider endpoint →
+  response body, the same secret key), and `<key>.nq` beside them holds
+  one nanopub per provider, in N-Quads. Both the HTML form and the JSON
+  API (`POST /flair-gg-vp-server/execute-data-services`) do this.
+  - Same model as `collection_timing`'s nanopub (0.4.5), built with the
+    same `Provenance::Nanopub` and `LdpStore` code. The assertion names the
+    results file and the provider's part of it by SHA-256 (the bytes the
+    provider sent, which the VP stores unchanged). The provenance gives
+    the endpoint, the service type, the GET parameters or POST body, and
+    start and end times. The pubinfo names the VP and its version.
+  - A provider that does not answer still gets a nanopub that says so.
+  - The nanopub IRIs are `<key>.nq#np1`, `#np2`, …, so they resolve to
+    the file. `Nanopub` gained a `sub:` prefix option and `to_nquads` for
+    this.
+  - If the nanopubs cannot be saved, the error is logged and the
+    execution answers as before. The results page, the JSON response and
+    the notebooks are unchanged.
+
+Mark Wilkinson asked for this and chose the approach: keep the key, add
+`<key>.nq`, and follow the `collection_timing` nanopubs.
+
 ## [0.4.7] - 2026-12-10
 
 ### Changed

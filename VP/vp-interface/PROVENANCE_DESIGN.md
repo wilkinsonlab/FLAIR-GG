@@ -1,5 +1,13 @@
 # Provenance for the MCP tools — design spike
 
+> **Since then (implemented):** `collection_timing` stores a nanopub in the
+> LDP (0.4.5, `lib/mcp_tools/timing/publication.rb`), and every DataService
+> execution stores `<key>.nq` with one nanopub per provider next to its
+> results (0.4.8, `lib/serviceoutput_processers/service_nanopubs.rb`). Both
+> are stored and resolvable, not ephemeral `urn:` nanopubs as section 1
+> proposed. They credit the endpoint; decision A (credit the DCAT
+> publisher) is still open.
+
 Status: **proposal for review, nothing implemented.** Written 2026-12-09;
 updated the same day for the `species_location` tool and VP 0.4.2 (five tools
 now: `keyword_search`, `sparql_query`, `iucn_endangerment_status`,
