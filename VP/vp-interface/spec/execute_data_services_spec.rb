@@ -83,6 +83,20 @@ RSpec.describe 'POST /flair-gg-vp-server/execute-data-services', type: :request 
 
       expect(last_response.status).to eq(200)
       expect(last_response.content_type).to include('text/html')
+      expect(last_response.body).not_to include('nanopublication')
+    end
+
+    it 'links the nanopublications on the HTML page when they were saved' do
+      vp = stub_vp(execute_data_services: ['http://ldp.example.org/FLAIR/abc-123', {},
+                                           'http://ldp.example.org/FLAIR/abc-123.nq'])
+      stub_label_helpers(vp)
+
+      post '/flair-gg-vp-server/execute-data-services', { servicelabel: 'My Cool Service' },
+           { 'HTTP_ACCEPT' => 'text/html' }
+
+      expect(last_response.body).to include('href="http://ldp.example.org/FLAIR/abc-123.nq"')
+      expect(last_response.body).to include('<b>abc-123.nq</b>')
+      expect(last_response.body).to include('is a nanopublication file')
     end
   end
 end

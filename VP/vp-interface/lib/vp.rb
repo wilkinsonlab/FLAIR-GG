@@ -223,8 +223,9 @@ class VP
     end
     downloadlocation = process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
     servicetype = params['servicetype'] && CGI.unescape(params['servicetype'])
-    publish_service_nanopubs(location: downloadlocation, results: results, calls: calls, servicetype: servicetype)
-    [downloadlocation, results] # download location is the LDP server URL
+    nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
+                                        servicetype: servicetype)
+    [downloadlocation, results, nanopubs] # LDP URLs of the results and of their nanopubs (nil if not saved)
   end
 
   def execute_data_services_api(json:)

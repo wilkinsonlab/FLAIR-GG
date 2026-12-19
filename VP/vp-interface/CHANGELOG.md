@@ -38,11 +38,16 @@ tag now all aligned to this one number going forward.
     the file. `Nanopub` gained a `sub:` prefix option and `to_nquads` for
     this.
   - If the nanopubs cannot be saved, the error is logged and the
-    execution answers as before. The results page, the JSON response and
-    the notebooks are unchanged.
+    execution answers as before. The JSON response and the notebooks are
+    unchanged.
+- The HTML results page links `<key>.nq` under the secret key and explains
+  that it is a nanopublication file, one per data source, recording who
+  answered, what was asked, when, and a SHA-256 of the answer. The line is
+  shown only when the file was saved.
 
 Mark Wilkinson asked for this and chose the approach: keep the key, add
-`<key>.nq`, and follow the `collection_timing` nanopubs.
+`<key>.nq`, and follow the `collection_timing` nanopubs. He also asked for
+the line on the results page.
 
 ## [0.4.7] - 2026-12-10
 

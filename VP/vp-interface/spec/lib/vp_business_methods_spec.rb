@@ -117,9 +117,11 @@ RSpec.describe VP do
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
       expect(vp).to receive(:publish_service_nanopubs)
         .with(hash_including(location: 'http://ldp.example.org/upload', results: { 'http://ep1' => 'the body' }))
+        .and_return('http://ldp.example.org/upload.nq')
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
-                                                              { 'http://ep1' => 'the body' }])
+                                                              { 'http://ep1' => 'the body' },
+                                                              'http://ldp.example.org/upload.nq'])
     end
 
     it 'POSTs each endpoint when _request_body is present' do
@@ -130,7 +132,7 @@ RSpec.describe VP do
       allow(vp).to receive(:publish_service_nanopubs)
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
-                                                              { 'http://ep1' => 'posted body' }])
+                                                              { 'http://ep1' => 'posted body' }, nil])
     end
   end
 
