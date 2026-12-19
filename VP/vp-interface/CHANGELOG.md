@@ -45,9 +45,26 @@ tag now all aligned to this one number going forward.
   answered, what was asked, when, and a SHA-256 of the answer. The line is
   shown only when the file was saved.
 
+### Changed
+
+- The Dockerfile builds in two stages. The image is 314 MB instead of
+  741 MB, and a release that only changes code rebuilds in seconds and
+  ships one ~7 MB layer.
+  - Before, `vp-interface.gemspec` was copied in with the Gemfile. The
+    Gemfile does not use it, but its version changes every release, so
+    every release reinstalled every gem and shipped a new 158 MB layer.
+    Gems are now reinstalled only when `Gemfile` or `Gemfile.lock` change.
+  - Compilers and `-dev` headers stay in the build stage. Before, they
+    were purged in a later layer, which removes nothing from the image,
+    so they shipped and were scanned. The runtime image adds only the
+    shared libraries the gems link against (`libxml2`, `libxslt1.1`,
+    `libyaml-0-2`, `libraptor2-0`).
+  - Checked: nokogiri, bcrypt, linkeddata and rdf-raptor load, there is
+    no `gcc`/`make` in the image, and the server boots like 0.4.7's.
+
 Mark Wilkinson asked for this and chose the approach: keep the key, add
 `<key>.nq`, and follow the `collection_timing` nanopubs. He also asked for
-the line on the results page.
+the line on the results page and for the Dockerfile to reuse its layers.
 
 ## [0.4.7] - 2026-12-10
 

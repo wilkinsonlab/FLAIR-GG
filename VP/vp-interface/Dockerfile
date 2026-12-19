@@ -1,43 +1,55 @@
 # Ruby 3.2: json-ld / LinkedData libraries clash with the json gem changes in 3.3
-FROM ruby:3.2-slim
+ARG RUBY_IMAGE=ruby:3.2-slim
 
-ENV LANG=C.UTF-8 \
-    LANGUAGE=C.UTF-8 \
-    LC_ALL=C.UTF-8
+# ---- Stage 1: compile the gems -------------------------------------------
+# Compilers and -dev headers live only in this stage, so they never reach
+# the final image (and never show up in its vulnerability scans).
+FROM ${RUBY_IMAGE} AS gems
 
-# Install runtime libs and build deps in one layer.
-# Build deps (headers/compilers) are purged after gem compilation to keep the image lean.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        libxml2 \
-        libxslt1.1 \
-        libyaml-0-2 \
-        libraptor2-0 \
         build-essential \
         pkg-config \
         libxml2-dev \
         libxslt1-dev \
         libyaml-dev \
         libraptor2-dev && \
-    bundle config set --global build.nokogiri '--use-system-libraries' && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server/vp-interface
 
-# Copy dependency manifests first for better layer caching —
-# bundle install only re-runs when these files change.
-COPY Gemfile Gemfile.lock vp-interface.gemspec ./
+# Only the dependency manifests, so this layer and the install below are
+# reused until the gems themselves change. The gemspec is deliberately left
+# out: the Gemfile does not use it, and its version changes every release.
+COPY Gemfile Gemfile.lock ./
 
-RUN bundle install --jobs $(nproc) --retry 5 && \
-    apt-get purge -y --auto-remove \
-        build-essential \
-        pkg-config \
-        libxml2-dev \
-        libxslt1-dev \
-        libyaml-dev \
-        libraptor2-dev
+RUN bundle config set --global build.nokogiri '--use-system-libraries' && \
+    bundle install --jobs "$(nproc)" --retry 5 && \
+    rm -rf /usr/local/bundle/cache
 
-# Copy application code after gems are installed
+# ---- Stage 2: the runtime image ------------------------------------------
+FROM ${RUBY_IMAGE}
+
+ENV LANG=C.UTF-8 \
+    LANGUAGE=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# Shared libraries the compiled gems link against (no compilers or headers).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libxml2 \
+        libxslt1.1 \
+        libyaml-0-2 \
+        libraptor2-0 && \
+    rm -rf /var/lib/apt/lists/*
+
+# The installed gems and bundler config (BUNDLE_APP_CONFIG is /usr/local/bundle
+# in the official Ruby images).
+COPY --from=gems /usr/local/bundle /usr/local/bundle
+
+WORKDIR /server/vp-interface
+
+# Application code last: a code-only release rebuilds and ships just this layer.
 COPY . .
 
 EXPOSE 4567
