@@ -26,6 +26,7 @@ import json
 import re
 import sys
 import urllib.request
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -127,9 +128,13 @@ def main():
         return s.rstrip("/") == old_root or s.startswith(old_root + "#") or \
             any(s.startswith(f"{old_root}/{p}") for p in FDP_PATHS)
 
-    # The bank's own contact page, for contact points that pointed at the old FDP itself.
-    bank_contact = next((u for c in src.objects(root_old, DCAT.contactPoint) for u in src.objects(c, VCARD.url)
-                         if not in_old_fdp(u)), None)
+    # The bank's own contact page, for contact points that pointed at the old FDP itself: the root's own,
+    # else the one its catalogs, datasets and services use most (JBCLM's root named only the old FDP).
+    def contact_urls(subjects):
+        return [u for s in subjects for c in src.objects(s, DCAT.contactPoint) for u in src.objects(c, VCARD.url)
+                if not in_old_fdp(u)]
+    others = Counter(contact_urls(resources)).most_common(1)
+    bank_contact = next(iter(contact_urls([root_old])), others[0][0] if others else None)
 
     index, cat = Graph(), Graph()
     for g in (index, cat):
