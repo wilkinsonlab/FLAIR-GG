@@ -72,12 +72,13 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
           <% end %>
         <% end %>
 
-        <p><input type="submit" value="Execute Selected Services"/></p>
+        <%# divs, not p: the site stylesheet centres every p (alvaro.css) %>
+        <div style="margin: 10px 0 20px;"><input type="submit" value="Execute Selected Services"/></div>
 
-        <p>
+        <div style="margin-bottom: 10px;">
           <input type="checkbox" id="select-all-providers"/>
           <label for="select-all-providers"><b>Select all</b></label>
-        </p>
+        </div>
 
         <table>
           <% @servicecollection.allservices.each do |service| %>
