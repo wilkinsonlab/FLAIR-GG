@@ -50,8 +50,8 @@ class Store:
 
 
 store = Store()
-root = SITE_URL + "fdp/index/"
-result = ingest.ingest(root, root + "catalog.ttl", store)
+index_file = SITE_URL + "fdp/index/catalog.ttl"
+result = ingest.ingest(index_file + "#fdp", index_file, store)
 print("Index entries:")
 for uri, (verdict, rtype, title, warnings) in sorted(entries.items()):
     print(f"  {verdict:22} {str(rtype):14} {uri}  [{title}]")

@@ -95,10 +95,10 @@ def main():
     services = sorted({s for d in dists for s in src.objects(d, DCAT.accessService)})
     resources = [cat_old, *datasets, *dists, *services]
 
-    index_ns = base + "index/"
+    index_ns = base + "index/catalog.ttl#"  # the FDP and its nodes: hash IRIs in the index file
     doc = base + "catalogs/catalog.ttl"
     this = Namespace(doc + "#")
-    root_new = URIRef(index_ns)
+    root_new = URIRef(index_ns + "fdp")
 
     # Old IRI -> new IRI. Catalog-level resources become hash IRIs in fdp/catalogs/catalog.ttl.
     new = {root_old: root_new, cat_old: this.catalog}
@@ -181,10 +181,10 @@ def main():
     index.set((root_new, FDPO.hasCatalog, this.catalog))
     index.set((root_new, FDPO.metadataCatalog, this.catalog))
     index.set((root_new, LDP.contains, URIRef(doc)))
-    index.set((root_new, DCTERMS.hasPart, URIRef(index_ns + "contributors.ttl")))
+    index.set((root_new, DCTERMS.hasPart, URIRef(base + "index/contributors.ttl")))
     index.set((root_new, DCAT.landingPage, URIRef(site)))
     index.set((root_new, PIM.persistencePolicy, URIRef(f"https://github.com/{repo}/blob/main/PERSISTENCE.md")))
-    for i in dict.fromkeys([index_ns, site]):
+    for i in dict.fromkeys([str(root_new), site]):
         index.add((root_new, DCTERMS.identifier, Literal(i)))
 
     # The distribution: the template's access method, accessURL and "How to get it" recipe.
