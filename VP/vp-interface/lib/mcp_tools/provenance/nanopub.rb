@@ -1,5 +1,6 @@
 require 'rdf'
 require 'rdf/trig'
+require 'rdf/nquads'
 require 'rdf/vocab'
 
 module McpTools
@@ -21,9 +22,12 @@ module McpTools
       attr_reader :this, :sub
 
       # @param uri [String] the nanopub's own IRI
-      def initialize(uri)
+      # @param sub [String] prefix for its graphs and nodes. The default
+      #   +uri#+ suits one nanopub per file; when several share a file,
+      #   +uri+ is already a fragment (+file.nq#np1+), so pass +file.nq#np1-+.
+      def initialize(uri, sub: "#{uri}#")
         @this = RDF::URI(uri)
-        @sub = RDF::Vocabulary.new("#{uri}#")
+        @sub = RDF::Vocabulary.new(sub)
         @repository = RDF::Repository.new
         head
       end
@@ -49,6 +53,12 @@ module McpTools
 
       def to_trig
         RDF::TriG::Writer.buffer(prefixes: prefixes) { |writer| writer << @repository }
+      end
+
+      # N-Quads has no prefixes, so several nanopubs' output can simply be
+      # joined into one file.
+      def to_nquads
+        RDF::NQuads::Writer.buffer { |writer| writer << @repository }
       end
 
       private

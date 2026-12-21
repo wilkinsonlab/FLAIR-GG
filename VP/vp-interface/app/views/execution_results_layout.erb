@@ -18,6 +18,12 @@
         <% @location = @location.match(/.*\/([\S]+)$/)[1] %>
         <br/>Your Secret Key: <b> <%= @location %> </b>
         <br/>Copy this and enter it into the "XXXXXXX" variable in the Jupyter notebook at <a href="https://wilkinsonlab.github.io/FLAIR-GG-Analytics/lab/index.html?path=FLAIR-GG%2F<%= @servicelabel %>.ipynb" target="_blank">THIS PAGE</a>
+        <% if @nanopubs %>
+          <br/><br/>Provenance: <a href="<%= ERB::Util.html_escape(@nanopubs) %>" target="_blank"><b><%= ERB::Util.html_escape(@location) %>.nq</b></a>
+          is a nanopublication file (N-Quads), with one nanopublication per data source. Each one records which
+          source answered, what it was asked, when, and a SHA-256 fingerprint of its answer, so these results can
+          be credited to their sources and checked later.
+        <% end %>
       <% else %>
         <br/>CACHING SERVER IS DOWN - results have NOT been stored!!</b>
       <% end %>

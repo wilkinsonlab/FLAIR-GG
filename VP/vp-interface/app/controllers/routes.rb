@@ -318,7 +318,7 @@ class VPRoutes < Sinatra::Base
       { 'location' => location, 'jupyter' => analytics, 'results' => results }.to_json
     else
       @servicelabel = VP.current_vp.build_service_label(params['servicelabel'])
-      @location, @results = VP.current_vp.execute_data_services(params: params)
+      @location, @results, @nanopubs = VP.current_vp.execute_data_services(params: params)
       respond_with(html_view: :execution_results_layout,
                    json_body: { 'location' => @location, 'jupyter' => @servicelabel })
     end

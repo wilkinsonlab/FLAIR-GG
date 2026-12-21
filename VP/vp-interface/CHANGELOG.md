@@ -18,6 +18,54 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.8] - 2026-12-19
+
+### Added
+
+- DataService executions now save nanopublications next to their results.
+  The results are saved as before (`<key>` in the LDP, provider endpoint →
+  response body, the same secret key), and `<key>.nq` beside them holds
+  one nanopub per provider, in N-Quads. Both the HTML form and the JSON
+  API (`POST /flair-gg-vp-server/execute-data-services`) do this.
+  - Same model as `collection_timing`'s nanopub (0.4.5), built with the
+    same `Provenance::Nanopub` and `LdpStore` code. The assertion names the
+    results file and the provider's part of it by SHA-256 (the bytes the
+    provider sent, which the VP stores unchanged). The provenance gives
+    the endpoint, the service type, the GET parameters or POST body, and
+    start and end times. The pubinfo names the VP and its version.
+  - A provider that does not answer still gets a nanopub that says so.
+  - The nanopub IRIs are `<key>.nq#np1`, `#np2`, …, so they resolve to
+    the file. `Nanopub` gained a `sub:` prefix option and `to_nquads` for
+    this.
+  - If the nanopubs cannot be saved, the error is logged and the
+    execution answers as before. The JSON response and the notebooks are
+    unchanged.
+- The HTML results page links `<key>.nq` under the secret key and explains
+  that it is a nanopublication file, one per data source, recording who
+  answered, what was asked, when, and a SHA-256 of the answer. The line is
+  shown only when the file was saved.
+
+### Changed
+
+- The Dockerfile builds in two stages. The image is 314 MB instead of
+  741 MB, and a release that only changes code rebuilds in seconds and
+  ships one ~7 MB layer.
+  - Before, `vp-interface.gemspec` was copied in with the Gemfile. The
+    Gemfile does not use it, but its version changes every release, so
+    every release reinstalled every gem and shipped a new 158 MB layer.
+    Gems are now reinstalled only when `Gemfile` or `Gemfile.lock` change.
+  - Compilers and `-dev` headers stay in the build stage. Before, they
+    were purged in a later layer, which removes nothing from the image,
+    so they shipped and were scanned. The runtime image adds only the
+    shared libraries the gems link against (`libxml2`, `libxslt1.1`,
+    `libyaml-0-2`, `libraptor2-0`).
+  - Checked: nokogiri, bcrypt, linkeddata and rdf-raptor load, there is
+    no `gcc`/`make` in the image, and the server boots like 0.4.7's.
+
+Mark Wilkinson asked for this and chose the approach: keep the key, add
+`<key>.nq`, and follow the `collection_timing` nanopubs. He also asked for
+the line on the results page and for the Dockerfile to reuse its layers.
+
 ## [0.4.7] - 2026-12-10
 
 ### Changed

@@ -205,17 +205,27 @@ class VP
 
     accept = params.delete('accept')
     results = {}
+    calls = []
     endpoints.each do |ep|
       endpoint = CGI.unescape(ep)
-      result = if params['_request_body']
-                 Service.execute_post(endpoint: endpoint, body: params)
-               else
-                 Service.execute_get(endpoint: endpoint, params: params, accept: accept)
-               end
+      result, call = if params['_request_body']
+                       ServiceNanopubs.record(endpoint: endpoint, method: 'POST',
+                                              request: posted_body(params)) do
+                         Service.execute_post(endpoint: endpoint, body: params)
+                       end
+                     else
+                       ServiceNanopubs.record(endpoint: endpoint, method: 'GET', request: -> { params.to_json }) do
+                         Service.execute_get(endpoint: endpoint, params: params, accept: accept)
+                       end
+                     end
+      calls << call
       results[endpoint] = result.body if result
     end
     downloadlocation = process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
-    [downloadlocation, results] # download location is the LDP server URL
+    servicetype = params['servicetype'] && CGI.unescape(params['servicetype'])
+    nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
+                                        servicetype: servicetype)
+    [downloadlocation, results, nanopubs] # LDP URLs of the results and of their nanopubs (nil if not saved)
   end
 
   def execute_data_services_api(json:)
@@ -227,16 +237,44 @@ class VP
     accept = json['accept']
     json.delete 'accept'
 
+    calls = []
     json['service_list'].each do |ep|
-      result = if json['_request_body']
-                 Service.execute_post(endpoint: ep, body: json['_request_body'], accept: accept)
-               else
-                 Service.execute_get(endpoint: ep, params: {}, accept: accept)
-               end
+      result, call = if json['_request_body']
+                       ServiceNanopubs.record(endpoint: ep, method: 'POST',
+                                              request: posted_body(json['_request_body'])) do
+                         Service.execute_post(endpoint: ep, body: json['_request_body'], accept: accept)
+                       end
+                     else
+                       ServiceNanopubs.record(endpoint: ep, method: 'GET', request: '{}') do
+                         Service.execute_get(endpoint: ep, params: {}, accept: accept)
+                       end
+                     end
+      calls << call
       results[ep] = result.body if result
     end
     downloadlocation = process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
+    publish_service_nanopubs(location: downloadlocation, results: results, calls: calls, servicetype: json['uri'])
     [downloadlocation, results] # download location is the LDP server URL
+  end
+
+  # Saves the nanopubs for a DataService execution as <key>.nq next to the
+  # results (see ServiceNanopubs). Never fails the execution: the results
+  # are already saved, so an LDP or RDF error here is only logged.
+  # @return [String, nil] the nanopubs' URL
+  def publish_service_nanopubs(location:, results:, calls:, servicetype:)
+    return nil unless location
+
+    ServiceNanopubs.new(results_url: location, results_json: results.to_json, calls: calls,
+                        servicetype: servicetype).publish
+  rescue StandardError => e
+    warn "could not save the DataService nanopubs for #{location}: #{e.class}: #{e.message}"
+    nil
+  end
+
+  # What Service.execute_post sends as the payload, as text.
+  def posted_body(body)
+    sent = body.is_a?(Hash) ? body['_request_body'] : body
+    sent.is_a?(String) ? sent : sent.to_json
   end
 
   def match_type_to_icon(type:)
