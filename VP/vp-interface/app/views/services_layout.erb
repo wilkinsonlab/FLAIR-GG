@@ -37,8 +37,6 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
         <input type="hidden" name="servicelabel" value="<%= @servicecollection.servicelabel %>">
         <input type="hidden" name="accept" value="<%= @accept %>">
 
-        <p><input type="submit" value="Execute Selected Services"/></p>
-
         <% @commongetparams.each do |paramname, param| # param is an openapi3 parser Node parameter object%>
           <label for="<%= paramname %>" style="font-size: .75em;"><%= paramname %></label><br/>
           <% example = "" %>
@@ -73,6 +71,8 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
             - <%= warn %><br/>
           <% end %>
         <% end %>
+
+        <p><input type="submit" value="Execute Selected Services"/></p>
 
         <p>
           <input type="checkbox" id="select-all-providers"/>
