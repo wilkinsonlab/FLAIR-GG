@@ -34,8 +34,23 @@ tag now all aligned to this one number going forward.
   This fixes only the message: while WFO blocks automated clients, the
   tool cannot map names.
 
-Mark Wilkinson asked for this fix after we found the block while moving
-the tool to the Germplasm.NET MCP server.
+### Changed
+
+- `wfo_name_match` names the project in its User-Agent:
+  `germplasm-net-mcp (+https://github.com/wilkinsonlab/germplasm.net; FLAIR-GG VP)`.
+  This is the same name and URL that the Germplasm.NET MCP server's copy
+  sends, so if WFO agrees to let us through, one rule covers both. Before,
+  the VP sent rest-client's default User-Agent, which named nothing.
+- When WFO rejects a whole batch, the tool asks again in halves rather than
+  name by name. One bad name in 50 costs about 12 extra requests instead
+  of 50, and a call sends at most 20 extra requests (24 in all for 200
+  names). Names not asked about again are marked "Not checked". WFO's API
+  page asks users not to scrape it. The data itself is CC0.
+
+Mark Wilkinson asked for the message fix after we found the block while
+moving the tool to the Germplasm.NET MCP server. After we checked WFO's
+licence and terms together, he asked for the User-Agent and the retry
+cap, and for the VP to send the same name as the new server.
 
 ## [0.4.8] - 2026-12-19
 

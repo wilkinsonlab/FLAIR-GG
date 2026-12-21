@@ -170,11 +170,36 @@ RSpec.describe McpTools::WfoNameMatch do
     expect(results.map { |r| r['input'] }).to eq(names)
   end
 
-  it 'retries name by name when WFO fails a whole batch, so one bad name costs only its own result' do
-    stub_wfo { |variables| variables.size > 1 || variables.values == ['Xyzzy plugh'] }
+  it 'asks again in halves when WFO fails a whole batch, so one bad name costs only its own result' do
+    stub_wfo { |variables| variables.values.include?('Xyzzy plugh') }
     results = match('Quercus ilex L.', 'Xyzzy plugh', 'Adenocarpus gibbsianus')['results']
     expect(results.map { |r| r['confidence'] }).to eq(%w[high none high])
     expect(results[1]['note']).to include("WFO's server failed on this name")
+  end
+
+  it 'finds one bad name in a full batch with about a dozen extra requests, not 50' do
+    names = (['Quercus ilex L.'] * 30) + ['Xyzzy plugh'] + (['Adenocarpus gibbsianus'] * 19)
+    stub_wfo { |variables| variables.values.include?('Xyzzy plugh') }
+    results = match(*names)['results']
+    expect(sent.size).to be <= 13
+    expect(results.count { |r| r['confidence'] == 'high' }).to eq(49)
+    expect(results[30]['note']).to include("WFO's server failed on this name")
+  end
+
+  it 'caps the extra requests per call, and marks the names it did not ask about again' do
+    stub_wfo { |variables| variables.size > 1 }
+    results = match(*(['Quercus ilex L.'] * 200))['results']
+    expect(sent.size).to eq(4 + described_class::RETRY_REQUESTS)
+    expect(results.count { |r| r['note'].start_with?('Not checked') }).to be_positive
+    expect(results.size).to eq(200)
+  end
+
+  it 'sends the same User-Agent as the Germplasm.NET MCP server, so one WFO rule covers both' do
+    match('Quercus ilex L.')
+    expect(WebMock).to have_requested(:post, described_class::ENDPOINT)
+      .with(headers: { 'User-Agent' => described_class::USER_AGENT })
+    expect(described_class::USER_AGENT)
+      .to eq('germplasm-net-mcp (+https://github.com/wilkinsonlab/germplasm.net; FLAIR-GG VP)')
   end
 
   # Seen live on 2026-12-21: Cloudflare's "Just a moment..." challenge, HTTP
