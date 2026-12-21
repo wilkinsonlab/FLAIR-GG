@@ -177,6 +177,17 @@ RSpec.describe McpTools::WfoNameMatch do
     expect(results[1]['note']).to include("WFO's server failed on this name")
   end
 
+  # Seen live on 2026-12-21: Cloudflare's "Just a moment..." challenge, HTTP
+  # 403, for every request. Not a bad name, so no per-name retry: WFO is down.
+  it 'says WFO is down, rather than that every name failed, when WFO refuses the request' do
+    stub_request(:post, described_class::ENDPOINT)
+      .to_return(status: 403, body: '<!DOCTYPE html><title>Just a moment...</title>')
+    expect { described_class.call('names' => ['Quercus ilex L.', 'Adenocarpus gibbsianus']) }
+      .to raise_error(described_class::Unavailable,
+                      'World Flora Online is not answering properly (HTTP 403). Try again later; do not guess WFO IDs.')
+    expect(WebMock).to have_requested(:post, described_class::ENDPOINT).once
+  end
+
   it 'refuses an empty or over-long list' do
     expect { described_class.call('names' => []) }.to raise_error(ArgumentError, /names is required/)
     expect { described_class.call('names' => ['Quercus ilex L.'] * 201) }.to raise_error(ArgumentError, /at most 200/)

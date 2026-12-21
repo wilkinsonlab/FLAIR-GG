@@ -18,6 +18,25 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.9] - 2026-12-21
+
+### Fixed
+
+- `wfo_name_match` says when World Flora Online is down, instead of
+  reporting every name as unmatched. Since about 2026-12-21, WFO's whole
+  site has answered automated clients with a Cloudflare challenge
+  (HTTP 403), from vps80 too. With two or more names, the tool answered
+  "WFO's server failed on this name (RestClient::Forbidden)" for each one.
+  It now stops at the first refusal and returns "World Flora Online is not
+  answering properly (HTTP 403). Try again later; do not guess WFO IDs."
+  A timeout or refused connection gives the same message. WFO's habit of
+  returning an HTML page with status 200 still triggers the per-name retry.
+  This fixes only the message: while WFO blocks automated clients, the
+  tool cannot map names.
+
+Mark Wilkinson asked for this fix after we found the block while moving
+the tool to the Germplasm.NET MCP server.
+
 ## [0.4.8] - 2026-12-19
 
 ### Added
