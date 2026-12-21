@@ -53,7 +53,7 @@ DROP = {RDFS.label, FDPO.metadataIdentifier, R3D.repositoryIdentifier, FDPO.fdpS
         SIO.SIO_000628, DCTERMS.hasVersion, FDPO.metadataCatalog, DCTERMS.isPartOf}
 RENAME = {FDPO.metadataIssued: DCTERMS.issued, FDPO.metadataModified: DCTERMS.modified,
           URIRef(str(DCTERMS) + "keyword"): DCAT.keyword, URIRef(str(FOAF) + "homePage"): DCAT.landingPage}
-FDP_PATHS = ("catalog/", "dataset/", "distribution/", "dataservice/", "profile/", "metrics/")
+FDP_PATHS = ("catalog/", "dataset/", "distribution/", "dataservice/", "dataquery/", "profile/", "metrics/")  # JBO: dataquery/
 IANA = "https://www.iana.org/assignments/media-types/"
 
 
@@ -109,10 +109,13 @@ def main():
         new[d] = this["distribution-sparql" if len(dists) == 1 else f"distribution-{i + 1}"]
     for s in services:
         new[s] = this[SERVICE_SLUG.get(src.value(s, DCTERMS.type)) or "service-" + slug(src.value(s, DCTERMS.title))]
-    # Hash nodes the reference implementation hangs off each resource (#publisher, #accessRights).
+    # Hash nodes the reference implementation hangs off each resource (#publisher, #accessRights). A resource
+    # copied from an older one in the old FDP can still point at that one's #accessRights (JBO's dataset).
     for old in list(new):
         for p, o in src.predicate_objects(old):
-            if isinstance(o, URIRef) and str(o).startswith(str(old) + "#") and p not in DROP:
+            borrowed = p == DCTERMS.accessRights and isinstance(o, URIRef) and "#" in str(o) \
+                and str(o).startswith(old_root + "/") and (o, DCTERMS.description, None) in src
+            if isinstance(o, URIRef) and (str(o).startswith(str(old) + "#") or borrowed) and p not in DROP:
                 frag = str(o).split("#", 1)[1]
                 ns = Namespace(index_ns) if old == root_old else this
                 name = slug(frag) if old == root_old else f"{str(new[old]).split('#')[1]}-{slug(frag)}"
@@ -151,13 +154,18 @@ def main():
         for p, o in src.predicate_objects(old):
             if p in DROP or (p == RDF.type and o == DCAT.Resource):
                 continue
-            if old == root_old and (p == DCAT.endpointURL or (p == RDF.type and o == DCAT.DataService)):
-                continue  # the reference FDP's own service; the static FDP is not a service
+            if old == root_old and (p in (DCAT.endpointURL, DCAT.endpointDescription) or
+                                    (p == RDF.type and o == DCAT.DataService)):
+                continue  # the reference FDP's own service and its API docs; the static FDP is not a service
             if p == DCTERMS.conformsTo and str(o).startswith(old_root + "/profile/"):
                 continue
             p = RENAME.get(p, p)
             if p == DCAT.mediaType and isinstance(o, Literal):
                 o = URIRef(IANA + str(o))
+            if p == DCAT.keyword and isinstance(o, URIRef):  # dcat:keyword is a literal; an IRI is a theme
+                p = DCAT.theme
+            if isinstance(o, Literal) and o.datatype is None and str(o) != " ".join(str(o).split()):
+                o = Literal(" ".join(str(o).split()), lang=o.language)  # stray newlines, double spaces
             if p == VCARD.url and in_old_fdp(o) and bank_contact:
                 notes.append(f"contact {o} (the old FDP) -> {bank_contact}")
                 o = bank_contact
