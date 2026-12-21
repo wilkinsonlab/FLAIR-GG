@@ -88,11 +88,16 @@ module McpTools
     # @return [Array<Hash>] MCP +content+ array, a single +text+ block whose
     #   text is a JSON object (see {DESCRIPTION})
     # @raise [ArgumentError] if +names+ is missing, empty or too long
+    # @raise [Unavailable] if WFO does not answer or refuses the request
     def self.call(arguments)
       inputs = Array(arguments['names']).map { |n| n.to_s.strip }
       raise ArgumentError, 'names is required: a list of plant names or WFO IDs' if inputs.empty?
       raise ArgumentError, "at most #{MAX_NAMES} names per call; split the list" if inputs.size > MAX_NAMES
 
+      map_names(inputs)
+    end
+
+    def self.map_names(inputs)
       classification = nil
       results = inputs.each_slice(BATCH_SIZE).flat_map do |batch|
         lookup(batch).zip(batch).map do |response, input|
@@ -100,6 +105,20 @@ module McpTools
           interpret(input, response)
         end
       end
+      reply(classification, results)
+    rescue StandardError => e
+      raise unless down?(e)
+
+      raise unavailable(e)
+    end
+
+    def self.unavailable(error)
+      status = error.respond_to?(:http_code) && error.http_code ? "HTTP #{error.http_code}" : error.class.name
+      Unavailable.new("World Flora Online is not answering properly (#{status}). Try again later; " \
+                      'do not guess WFO IDs.')
+    end
+
+    def self.reply(classification, results)
       [{ type: 'text', text: {
         source: 'World Flora Online Plant List API (list.worldfloraonline.org)',
         classification: classification,
@@ -117,23 +136,34 @@ module McpTools
 
     # If WFO rejects a whole batch (it answers some inputs with an HTML
     # error page rather than JSON), retries each name on its own so one
-    # bad name costs only its own result. A timeout or refused connection
-    # means WFO is down, so that is raised at once rather than retried.
+    # bad name costs only its own result. No answer, or an HTTP error status
+    # (a refusal such as Cloudflare's 403 challenge, or a 5xx), means WFO is
+    # down for every name, so that is raised at once rather than retried.
     def self.query_with_fallback(names)
       query_batch(names)
-    rescue RestClient::Exceptions::Timeout, SocketError, SystemCallError
-      raise
     rescue StandardError => e
-      raise if names.size == 1
+      raise if names.size == 1 || down?(e)
 
       names.map do |name|
         query_batch([name]).first
-      rescue RestClient::Exceptions::Timeout, SocketError, SystemCallError
-        raise
-      rescue StandardError
+      rescue StandardError => e
+        raise if down?(e)
+
         { 'error' => "WFO's server failed on this name (#{e.class})" }
       end
     end
+
+    def self.down?(error)
+      case error
+      when RestClient::Exceptions::Timeout, SocketError, SystemCallError then true
+      when RestClient::ExceptionWithResponse then error.http_code.to_i >= 400
+      else false
+      end
+    end
+
+    # Raised when WFO does not answer, or refuses the request, so the agent
+    # is told the source is down rather than that every name is unknown.
+    class Unavailable < StandardError; end
 
     # Queries WFO for one batch in a single GraphQL request, one aliased
     # field per input, passing every input as a variable so nothing has to
@@ -331,8 +361,8 @@ module McpTools
       summary.merge(role: name['role'], accepted: accepted && summarize(accepted))
     end
 
-    private_class_method :lookup, :query_with_fallback, :query_batch, :graphql_field, :post_graphql,
-                         :per_input, :request_for,
+    private_class_method :map_names, :lookup, :reply, :unavailable, :query_with_fallback, :down?,
+                         :query_batch, :graphql_field, :post_graphql, :per_input, :request_for,
                          :clean_name, :classification_from, :interpret, :interpret_id, :interpret_name,
                          :matched_with_spelling, :best_guess, :exact_spelling_guess, :input_notes,
                          :same_spelling?, :words, :role_rank, :accepted_of, :result, :summarize
