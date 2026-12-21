@@ -37,6 +37,8 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
         <input type="hidden" name="servicelabel" value="<%= @servicecollection.servicelabel %>">
         <input type="hidden" name="accept" value="<%= @accept %>">
 
+        <p><input type="submit" value="Execute Selected Services"/></p>
+
         <% @commongetparams.each do |paramname, param| # param is an openapi3 parser Node parameter object%>
           <label for="<%= paramname %>" style="font-size: .75em;"><%= paramname %></label><br/>
           <% example = "" %>
@@ -72,6 +74,11 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
           <% end %>
         <% end %>
 
+        <p>
+          <input type="checkbox" id="select-all-providers"/>
+          <label for="select-all-providers"><b>Select all</b></label>
+        </p>
+
         <table>
           <% @servicecollection.allservices.each do |service| %>
             <tr>
@@ -98,8 +105,28 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
           <% end %>
         </table>
         <br/><br/>
-        <input type="submit" value="Let's do this!"/>
-        <form>
+        <input type="submit" value="Execute Selected Services"/>
+        </form>
+
+        <script>
+          // "Select all" ticks or clears every provider; it shows as partly
+          // ticked when only some are. It has no name, so it is never sent.
+          (function () {
+            var all = document.getElementById('select-all-providers');
+            var boxes = document.querySelectorAll('input[name="endpoint[]"]');
+            function sync() {
+              var ticked = Array.prototype.filter.call(boxes, function (b) { return b.checked; }).length;
+              all.checked = boxes.length > 0 && ticked === boxes.length;
+              all.indeterminate = ticked > 0 && ticked < boxes.length;
+            }
+            all.addEventListener('change', function () {
+              boxes.forEach(function (b) { b.checked = all.checked; });
+              sync();
+            });
+            boxes.forEach(function (b) { b.addEventListener('change', sync); });
+            sync();
+          })();
+        </script>
 
 
       <%= erb :_footer %>
