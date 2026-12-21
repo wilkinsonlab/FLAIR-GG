@@ -36,6 +36,12 @@ tag now all aligned to this one number going forward.
 
 ### Changed
 
+- The services page (choose providers, then execute) has an "Execute
+  Selected Services" button at both the top and the bottom of the form
+  (it was "Let's do this!", at the bottom only), and a "Select all" box
+  above the provider list. "Select all" ticks or clears every provider, and
+  shows as partly ticked when only some are; it is never submitted. The
+  form's stray `<form>` closing tag is now `</form>`.
 - `wfo_name_match` names the project in its User-Agent:
   `germplasm-net-mcp (+https://github.com/wilkinsonlab/germplasm.net; FLAIR-GG VP)`.
   This is the same name and URL that the Germplasm.NET MCP server's copy
@@ -51,6 +57,8 @@ Mark Wilkinson asked for the message fix after we found the block while
 moving the tool to the Germplasm.NET MCP server. After we checked WFO's
 licence and terms together, he asked for the User-Agent and the retry
 cap, and for the VP to send the same name as the new server.
+Mark Wilkinson also asked for the second submit button, its new label,
+and the "Select all" box.
 
 ## [0.4.8] - 2026-12-19
 

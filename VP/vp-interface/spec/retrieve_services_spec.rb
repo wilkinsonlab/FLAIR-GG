@@ -40,4 +40,16 @@ RSpec.describe 'GET /flair-gg-vp-server/retrieve-services', type: :request do
     expect(last_response.status).to eq(200)
     expect(last_response.content_type).to include('text/html')
   end
+
+  it 'offers "Execute Selected Services" at the top and bottom, and a "Select all" box that is never submitted' do
+    get '/flair-gg-vp-server/retrieve-services', { services: 'http://edamontology.org/format_3790' },
+        { 'HTTP_ACCEPT' => 'text/html' }
+
+    page = Nokogiri::HTML(last_response.body)
+    form = page.at('form[action="/flair-gg-vp-server/execute-data-services"]')
+    expect(form.css('input[type=submit]').map { |b| b['value'] }).to eq(['Execute Selected Services'] * 2)
+    select_all = form.at('input#select-all-providers[type=checkbox]')
+    expect(select_all).not_to be_nil
+    expect(select_all['name']).to be_nil
+  end
 end
