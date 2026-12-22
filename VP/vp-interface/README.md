@@ -1,6 +1,6 @@
 # To Run the VP front-end
 
-FDPINDEX=https://index.linkeddata.systems/ ruby app/controllers/application_controller.rb
+FDPINDEX=https://germplasm.linkeddata.systems FDPSPARQL=https://germplasm.linkeddata.systems/sparql FDPINDEX_API_TOKEN=... bundle exec ruby run.rb
 
 ## MCP tools
 

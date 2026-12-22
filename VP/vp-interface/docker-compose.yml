@@ -11,8 +11,8 @@ services:
       - ./cache:/server/vp-interface/cache/
     environment:
       - RUBYOPT=-W0 -KU
-      - FDPINDEX=https://index.linkeddata.systems/
-      - FDPSPARQL=https://index.linkeddata.systems/search/sparql
+      - FDPINDEX=https://germplasm.linkeddata.systems
+      - FDPSPARQL=https://germplasm.linkeddata.systems/sparql
       - FDPINDEX_API_TOKEN=${FDPINDEX_API_TOKEN}
       - LDP_HOST=${LDP_HOST}
       - LDP_USERNAME=${LDP_USERNAME}
