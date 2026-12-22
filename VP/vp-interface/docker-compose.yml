@@ -1,34 +1,52 @@
 services:
   flair-gg-vp-server:
     image: markw/flair-gg-vp-server:0.4.10
-    restart: always
- #   container_name: "flair-gg-vp-server-bgv"
+    restart: unless-stopped
     hostname: "flairgg"
     ports:
-      - "4567:4567"
+      - "127.0.0.1:4567:4567"
     command: bundle exec ruby /server/vp-interface/run.rb
     volumes:
       - ./cache:/server/vp-interface/cache/
     environment:
       - RUBYOPT=-W0 -KU
+#      - FDPINDEX=https://index.linkeddata.systems/
+#      - FDPSPARQL=https://index.linkeddata.systems/search/sparql
       - FDPINDEX=https://germplasm.linkeddata.systems
       - FDPSPARQL=https://germplasm.linkeddata.systems/sparql
       - FDPINDEX_API_TOKEN=${FDPINDEX_API_TOKEN}
       - LDP_HOST=${LDP_HOST}
       - LDP_USERNAME=${LDP_USERNAME}
       - LDP_PASSWORD=${LDP_PASSWORD}
-
 #      - RUBYOPT=-W0 -KU -E utf-8:utf-8
     depends_on:
       - swagger
       - swagger-converter
 
+  # Germplasm.NET MCP server (https://github.com/wilkinsonlab/germplasm.net, mcp/).
+  # It reaches the VP and the banks through their public addresses, as any outside
+  # client would, so it does not depend on the VP container. It shares the VP's LDP
+  # account and folder, so the notebooks open its keys exactly like the VP's.
+  germplasm-net-mcp:
+    image: markw/germplasm-net-mcp:0.1.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4568:4567"   # reverse proxy: /mcp and /charts/ -> 127.0.0.1:4568
+    environment:
+      - MCP_TOKEN=${MCP_TOKEN:-}              # empty = open endpoint (needed for Claude.ai connectors)
+      - PUBLIC_URL=${MCP_PUBLIC_URL:-}        # e.g. https://simple-chat.linkeddata.systems; chart links use it
+      - FLAIR_GG_INDEX_SPARQL=https://germplasm.linkeddata.systems/sparql
+      - FLAIR_GG_INDEX_TOKEN=${FDPINDEX_API_TOKEN:-}   # ignored by the Lean index; used by a reference index
+      - LDP_HOST=${LDP_HOST}
+      - LDP_USERNAME=${LDP_USERNAME}
+      - LDP_PASSWORD=${LDP_PASSWORD}
+      - LDP_FOLDER=/DAV/home/LDP/FLAIR/       # the VP's folder
+
   swagger:
     image: swaggerapi/swagger-ui:latest
-    restart: always
-#    container_name: "swagger"
+    restart: unless-stopped
     ports:
-      - "4566:8080"
+      - "127.0.0.1:4566:8080"
     environment:
       - SUPPORTED_SUBMIT_METHODS=${SUPPORTED_SUBMIT_METHODS}
       - URLS=${URLS}
@@ -37,16 +55,19 @@ services:
   swagger-converter:
     image: swaggerapi/swagger-converter:latest
     restart: always
-#    container_name: "swagger-converter"
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
 
   ldp:
     image: markw/ldp_server:2022
     hostname: flair-ldp
-    restart: always
+    restart: unless-stopped
     volumes:
       - ./database:/database
     ports:
-      - 1111:1111
-      - 8890:8890
+      # for debugging
+      # - 11111:1111
+      # - 18890:8890
+      # for security
+      - 127.0.0.1:11111:1111
+      - 127.0.0.1:18890:8890
