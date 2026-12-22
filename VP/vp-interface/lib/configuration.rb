@@ -34,6 +34,10 @@ class VPConfig
     FDPSITES.replace get_active_sites(api: indexapicall)
   end
 
+  # The reference-implementation FDP Index's list of active FDPs. Only VP.restart
+  # (the old crawl-every-FDP refresh, no longer routed) reads it; everything live
+  # queries the index's SPARQL endpoint instead. The Lean FDP Index has no such
+  # route, so a failure here must not stop the VP from booting.
   def get_active_sites(api:)
     warn "getting from index #{api}"
     r =  RestClient::Request.execute(
@@ -46,6 +50,9 @@ class VPConfig
     sites.compact!
     warn "FOUND SITES #{sites}"
     sites
+  rescue StandardError => e
+    warn "no active-site list from #{api} (#{e.class}: #{e.message}); continuing without it"
+    []
   end
   # {
   #   "uuid": "48a1f752-8a60-4e40-a4bf-fc5e158f28f9",

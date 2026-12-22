@@ -18,6 +18,28 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.10] - 2026-12-22
+
+### Fixed
+
+- The VP boots when pointed at the Lean FDP Index. At start-up it asked the
+  index for `/index/entries/all`, a reference-implementation route that the
+  Lean FDP Index does not have (404), and a failure there stopped the
+  server. The list is used only by `VP.restart`, the old crawl-every-FDP
+  refresh that is no longer routed, so a failure is now logged and the list
+  stays empty. Nothing changes against the old index.
+
+  Checked before switching: two local copies of the VP were run side by
+  side, one on each index, and compared route by route (resources, keyword
+  and ontology search, service types, retrieve-services, and the MCP tools
+  keyword_search, iucn_endangerment_status, species_location and
+  collection_timing). Nothing was lost. Differences: new IRIs for the 5
+  migrated banks; their corrected titles and contacts; the 4 bank SPARQL
+  distributions and URJC's catalog are now discoverable; and result order.
+  Mark asked for this no-loss check before moving the VP off the old index.
+  He then caught 0.4.9 crashing at start-up on the Lean index (404 on
+  `/index/entries/all`) in his deployment log: that image predates this fix.
+
 ## [0.4.9] - 2026-12-21
 
 ### Fixed
