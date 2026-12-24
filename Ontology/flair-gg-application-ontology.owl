@@ -136,6 +136,12 @@
         <rdfs:label>IUCN Risk Categorization</rdfs:label>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Coordinates_by_species">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>Collecting site coordinates by species name</rdfs:label>
+        <rdfs:comment>Looks up the coordinates of all collecting sites for a species name in a germplasm bank. Already the dcterms:type of the species-location data services in the FLAIR-GG bank FDPs (added to the ontology 2026-12-24; it had been used without being defined).</rdfs:comment>
+    </owl:Class>
+
     <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool">
         <rdfs:subClassOf rdf:resource="http://edamontology.org/operation_2422"/>
         <rdfs:label>MCP tool</rdfs:label>
@@ -170,7 +176,7 @@
 
     <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_species_location">
         <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
-        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Coordinates_by_species"/>
         <rdfs:label>MCP tool: species location</rdfs:label>
         <rdfs:comment>Finds the collecting-site coordinates of every sample of a plant species held by the germplasm banks. The data service type of the MCP tool "species_location"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
     </owl:Class>
