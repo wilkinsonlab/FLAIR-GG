@@ -88,7 +88,7 @@ class ServiceCollection
   #         "operationId",
   #         "individuals_counts_individuals_post"
   #       ],
-  def minimize_service_collection(commongetparams:, commonpostparams:) # rubocop:disable Metrics/CyclomaticComplexity,Metrics/PerceivedComplexity
+  def minimize_service_collection(commongetparams:, commonpostparams:)
     collection = {}
     commonget = {}
     commonpost = {}
@@ -114,13 +114,7 @@ class ServiceCollection
     collection['services'] = services
 
     commongetparams.each do |paramname, param|
-      example = ''
-      if param.schema.respond_to?('example') && param.schema.example =~ /\w/
-        example = param.schema.example
-      elsif param.schema.respond_to?('default') && param.schema.default =~ /\w/
-        example = param.schema.default
-      end
-      commonget[paramname] = { 'example' => example }
+      commonget[paramname] = { 'example' => Service.example_text(param.schema) }
     end
 
     commonpostparams.each do |paramname, _param|
@@ -266,6 +260,34 @@ class Service
       result = nil
     end
     result
+  end
+
+  # The text a form field starts with: the parameter's example, else its
+  # default, written as the user would type it. Examples in an OpenAPI
+  # document may be numbers, lists or objects, not only strings (the
+  # Germplasm.NET tools give lists such as ["Burgos", "Albacete"]); lists and
+  # objects are written as JSON. Empty when neither has anything to show.
+  #
+  # @param schema [Openapi3Parser::Node::Schema, nil] the parameter's schema
+  # @param pretty [Boolean] lay JSON out on several lines (a request body)
+  # @return [String]
+  def self.example_text(schema, pretty: false)
+    %w[example default].each do |field|
+      next unless schema.respond_to?(field)
+
+      text = form_text(schema.public_send(field), pretty: pretty)
+      return text if text.match?(/\w/)
+    end
+    ''
+  end
+
+  def self.form_text(value, pretty:)
+    case value
+    when nil then ''
+    when String then value
+    when Hash, Array then pretty ? JSON.pretty_generate(value) : JSON.generate(value)
+    else value.to_s
+    end
   end
 
   def self.execute_get(endpoint:, params:, auth_key: nil, accept: '*/*')

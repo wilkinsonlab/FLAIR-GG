@@ -43,10 +43,26 @@ tag now all aligned to this one number going forward.
   23 → 2. The two left are Sinatra 2.2 and rack-protection, fixed only in
   Sinatra 4, which is a larger upgrade for another release.
 
+### Fixed
+
+- The services form starts each field with the parameter's example even
+  when the example is not text. A provider's OpenAPI document may give a
+  number, a list or an object (the Germplasm.NET tools now do, e.g.
+  map_layers' bounding_box); the form tested it with `=~`, which Ruby 3.2
+  and later do not define for those, so the page failed. Lists and objects
+  are written as JSON (`Service.example_text`), which those tools accept
+  from a form. Examples are now HTML-escaped, since they come from a
+  provider's document, and the stray `value=` attribute on the textareas
+  is gone.
+- The compose file deploys Germplasm.NET MCP 0.2.2 (examples in each
+  tool's OpenAPI document; empty form fields and JSON lists accepted).
+
 ### Credits
 
 - Mark asked for the base-image upgrade alongside the Germplasm.NET MCP
-  move to Ruby 3.4, and for it to be checked before release.
+  move to Ruby 3.4, and for it to be checked before release. He also asked
+  for example inputs in the tools' OpenAPI documents, as UniProt's SPARQL
+  description has, which is how the form problem came to light.
 
 ## [0.4.10] - 2026-12-22
 
