@@ -85,6 +85,23 @@
     
 
 
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Data properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    <owl:DatatypeProperty rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#mcpToolName">
+        <rdfs:domain rdf:resource="http://www.w3.org/ns/dcat#DataService"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:label>MCP tool name</rdfs:label>
+        <rdfs:comment>The exact name to send in an MCP tools/call request for the tool this data service describes, e.g. "species_location". Several tools can share one dcat:endpointURL (one MCP server); this names which one.</rdfs:comment>
+    </owl:DatatypeProperty>
+    
+
     <!-- 
     ///////////////////////////////////////////////////////////////////////////////////////
     //
