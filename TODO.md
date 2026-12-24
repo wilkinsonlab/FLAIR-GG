@@ -40,6 +40,28 @@ things noticed along the way, so they don't get lost. Newest decisions first wit
 
 ## Virtual Platform
 
+- **Homepage redesign: the data-service drop-down will not scale (Mark, 2026-12-24).** Mark and Alberto
+  plan to redesign the VP homepage completely; this is one thing it must solve. The sidebar's "Data
+  Services" menu ([`VP/vp-interface/app/views/_dataservices.erb`](VP/vp-interface/app/views/_dataservices.erb))
+  lists every distinct `dcterms:type` of a VP-discoverable `dcat:DataService` in the FDP Index (built by
+  `collect_data_services` in `lib/vp.rb`, cached in `cache/servicetypes.json`). Each new kind of service
+  adds an entry, and the policy is now one type per function, so the list grows with every function
+  registered anywhere in the network. On 2026-12-24 it went from 5 to 13 entries when the eight
+  Germplasm.NET MCP tools were registered (Lean FDP `Germplasm-NET/germplasm-net-tools`, types
+  `flair:MCP_*`).
+  Points for the redesign, none decided:
+  - **Group or filter the types.** The types now have a hierarchy in the FLAIR-GG Application Ontology
+    (e.g. `Geographic`, `Lookup`, `MCP_tool`, each a child of an EDAM operation), so the menu could be a
+    tree or a set of categories, or a search box, instead of one flat list.
+  - **Labels.** The menu shows a label fetched from the ontology. While
+    `https://w3id.org/flair-gg-app/...` returns 404 (fixed by perma-id/w3id.org PR #7658, not merged yet),
+    the FLAIR-GG types show their bare local names (`MCP_species_location`, `IUCN_categorization`).
+  - **Services the VP can list but not usefully call.** The MCP tools' OpenAPI documents describe one
+    JSON-RPC POST. The VP finds and verifies them, but offers only a raw JSON body box (checked 2026-12-24,
+    `retrieve-services` for `MCP_species_location`). Nothing breaks, but it is no use to a person. The
+    redesign should decide whether such services appear on the homepage at all, or whether the VP learns
+    MCP (`flair:mcpToolName` on each record gives the tool name).
+
 - **Shallot vs Severance (known hard problem, deferred).** Shallot (a GRLC fork) assumes a *public* database.
   Sextans deliberately locks anonymous SPARQL reads, so new Sextans nodes need Severance instead, whose
   interface differs from Shallot's plain OpenAPI. Requirement: the VP reaches legacy Shallot services and new
