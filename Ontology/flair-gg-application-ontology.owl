@@ -125,6 +125,59 @@
         <rdfs:comment>A data service that is one tool of a Model Context Protocol (MCP) server, called by AI agents. Its DCAT record gives the server's address as dcat:endpointURL and the MCP specification as dct:conformsTo; one record per tool.</rdfs:comment>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_wfo_name_match">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Lookup"/>
+        <rdfs:label>MCP tool: WFO name match</rdfs:label>
+        <rdfs:comment>Gets World Flora Online (WFO) taxon IDs for plant scientific names. The data service type of the MCP tool "wfo_name_match"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_iucn_endangerment_status">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#IUCN_categorization"/>
+        <rdfs:label>MCP tool: IUCN endangerment status</rdfs:label>
+        <rdfs:comment>Gets the IUCN Red List categories that the FLAIR-GG germplasm banks list for their species. The data service type of the MCP tool "iucn_endangerment_status"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_keyword_search">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:label>MCP tool: keyword search</rdfs:label>
+        <rdfs:comment>Searches the germplasm-bank network&apos;s metadata (catalogs, datasets, data services) for a keyword. The data service type of the MCP tool "keyword_search"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_sparql_query">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:label>MCP tool: SPARQL query</rdfs:label>
+        <rdfs:comment>Runs a read-only SPARQL SELECT query on the germplasm-bank network&apos;s FDP Index. The data service type of the MCP tool "sparql_query"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_species_location">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: species location</rdfs:label>
+        <rdfs:comment>Finds the collecting-site coordinates of every sample of a plant species held by the germplasm banks. The data service type of the MCP tool "species_location"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_collection_timing">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:label>MCP tool: collection timing</rdfs:label>
+        <rdfs:comment>Gives monthly flowering, fruiting and seed records for a plant species in an area, to plan collecting trips. The data service type of the MCP tool "collection_timing"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_map_layers">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: map layers</rdfs:label>
+        <rdfs:comment>Lists the map layers (e.g. provinces, protected sites, vegetation series) that points can be placed in. The data service type of the MCP tool "map_layers"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_assign_units">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: assign units</rdfs:label>
+        <rdfs:comment>Places points (e.g. collecting sites, occurrences) in the units of a map layer, such as provinces or protected sites. The data service type of the MCP tool "assign_units"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
 </rdf:RDF>
 
 
