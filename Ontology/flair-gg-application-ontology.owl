@@ -119,6 +119,12 @@
         <rdfs:label>IUCN Risk Categorization</rdfs:label>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool">
+        <rdfs:subClassOf rdf:resource="http://edamontology.org/operation_2422"/>
+        <rdfs:label>MCP tool</rdfs:label>
+        <rdfs:comment>A data service that is one tool of a Model Context Protocol (MCP) server, called by AI agents. Its DCAT record gives the server's address as dcat:endpointURL and the MCP specification as dct:conformsTo; one record per tool.</rdfs:comment>
+    </owl:Class>
+
 </rdf:RDF>
 
 
