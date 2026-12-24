@@ -114,7 +114,7 @@ class ServiceCollection
     collection['services'] = services
 
     commongetparams.each do |paramname, param|
-      commonget[paramname] = { 'example' => Service.example_text(param.schema) }
+      commonget[paramname] = { 'example' => Service.parameter_example(param) }
     end
 
     commonpostparams.each do |paramname, _param|
@@ -278,6 +278,23 @@ class Service
       text = form_text(schema.public_send(field), pretty: pretty)
       return text if text.match?(/\w/)
     end
+    ''
+  end
+
+  # The form text for a query parameter. Its schema sits either under
+  # +schema+ or, for a JSON-valued parameter (a list of objects, say), under
+  # +content+ application/json, as OpenAPI 3 describes those. Empty when the
+  # provider's document is invalid there: one bad schema must not break the
+  # whole form.
+  #
+  # @param param [Openapi3Parser::Node::Parameter]
+  # @return [String]
+  def self.parameter_example(param)
+    schema = param.schema
+    schema ||= param.content['application/json']&.schema if param.respond_to?(:content) && param.content
+    example_text(schema)
+  rescue Openapi3Parser::Error => e
+    warn "no example for parameter #{param.name}: #{e.message}"
     ''
   end
 

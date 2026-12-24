@@ -18,6 +18,24 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.12] - 2026-12-24
+
+### Fixed
+
+- The services form fills a JSON-valued parameter with its example too.
+  OpenAPI 3 describes such a parameter (a list of objects, say) under
+  `content`, not `schema`, and the form read only `schema`, so
+  assign_units' `points` stayed empty (`Service.parameter_example`). A
+  provider's document that is invalid at that point now leaves the field
+  empty instead of breaking the form.
+- The compose file deploys Germplasm.NET MCP 0.2.3, whose documents give
+  every argument a working example and describe only the GET.
+
+### Credits
+
+- Mark checked the live form after 0.4.11 and pointed out that it still
+  did not pre-fill every field, which is what he had asked for.
+
 ## [0.4.11] - 2026-12-24
 
 ### Changed

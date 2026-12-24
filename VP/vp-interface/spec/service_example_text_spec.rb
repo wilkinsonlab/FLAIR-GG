@@ -24,6 +24,13 @@ RSpec.describe 'parameter examples in the services form' do
                      { 'name' => 'limit', 'in' => 'query', 'schema' => { 'type' => 'integer', 'default' => 100 } },
                      { 'name' => 'nothing', 'in' => 'query', 'schema' => { 'type' => 'string' } },
                      { 'name' => 'points', 'in' => 'query',
+                       'content' => { 'application/json' => { 'schema' => {
+                         'type' => 'array', 'items' => { 'type' => 'object' },
+                         'example' => [{ 'id' => 'BGV001', 'latitude' => 40.41, 'longitude' => -3.7 }]
+                       } } } },
+                     { 'name' => 'blank_json', 'in' => 'query',
+                       'content' => { 'application/json' => { 'schema' => { 'type' => 'object' } } } },
+                     { 'name' => 'invalid', 'in' => 'query', # an array must say what its items are
                        'content' => { 'application/json' => { 'schema' => { 'type' => 'array' } } } },
                      { 'name' => 'nasty', 'in' => 'query',
                        'schema' => { 'type' => 'string', 'example' => '</textarea><script>alert(1)</script>' } }
@@ -39,9 +46,16 @@ RSpec.describe 'parameter examples in the services form' do
   def parameters = doc.paths['/x'].get.parameters.to_h { |p| [p.name, p] }
 
   it 'writes text as it is, numbers as written, and lists as JSON' do
-    texts = parameters.transform_values { |p| Service.example_text(p.schema) }
+    texts = parameters.transform_values { |p| Service.parameter_example(p) }
     expect(texts).to include('words' => 'province', 'box' => '[-4.0,40.0,-3.5,40.6]', 'days' => '30',
-                             'limit' => '100', 'nothing' => '', 'points' => '')
+                             'limit' => '100', 'nothing' => '', 'blank_json' => '', 'invalid' => '')
+  end
+
+  # A JSON-valued parameter keeps its schema under content (OpenAPI 3), as
+  # assign_units' points do; the form showed it empty (Mark, 2026-12-24).
+  it "takes a JSON-valued parameter's example from its content" do
+    expect(Service.parameter_example(parameters['points']))
+      .to eq('[{"id":"BGV001","latitude":40.41,"longitude":-3.7}]')
   end
 
   it 'lays a request body example out as JSON on several lines' do
@@ -70,6 +84,7 @@ RSpec.describe 'parameter examples in the services form' do
       expect(page.at('textarea#box').text).to eq('[-4.0,40.0,-3.5,40.6]')
       expect(page.at('textarea#days').text).to eq('30')
       expect(page.at('textarea#words').text).to eq('province')
+      expect(page.at('textarea#points').text).to eq('[{"id":"BGV001","latitude":40.41,"longitude":-3.7}]')
     end
 
     it "escapes an example, which comes from the provider's document" do

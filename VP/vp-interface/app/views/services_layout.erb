@@ -41,7 +41,7 @@ every param  responds to "in", "name", "description", "schema.example", "schema.
           <label for="<%= paramname %>" style="font-size: .75em;"><%= paramname %></label><br/>
           <%# The example may be text, a number, a list or an object (Service.example_text);
               escaped, because it comes from a provider's OpenAPI document. %>
-          <% example = Service.example_text(param.schema) %>
+          <% example = Service.parameter_example(param) %>
           <textarea style="resize: both;" rows="<%= example.lines.count %>" cols="100" name="<%= paramname %>" id="<%= paramname %>"><%= Rack::Utils.escape_html(example) %></textarea><br/><br/>
         <% end %>
           
