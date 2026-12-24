@@ -328,7 +328,7 @@ future tool whose input really is a WFO ID would point at
 
   Queries WFO's own GraphQL API (list.worldfloraonline.org, 2026-06
   classification), 50 names per request, not TNRS, which Alberto
-  Camará's BGV/Driada mapping notebooks used (`UPM-Germplasm-Bank/Mappings`,
+  Cámara's BGV/Driada mapping notebooks used (`UPM-Germplasm-Bank/Mappings`,
   `Jupyter Notebooks/BGV_transformation.ipynb`). TNRS serves a 2023-06
   WFO snapshot that rewrites *Narcissus bujei* to *N. bugei*, a name the
   banks don't use. WFO's own homonym/genus fallbacks are left off
