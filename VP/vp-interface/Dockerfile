@@ -1,5 +1,8 @@
-# Ruby 3.2: json-ld / LinkedData libraries clash with the json gem changes in 3.3
-ARG RUBY_IMAGE=ruby:3.2-slim
+# Ruby 3.4. Ruby 3.2 reached end of life and its image carries far more
+# unpatched OS packages. The old json-ld / json clash seen under 3.3 is gone
+# with the gem versions in Gemfile.lock (json 2.19, json-ld 3.3): the test
+# suite passes under 3.2 and 3.4 alike.
+ARG RUBY_IMAGE=ruby:3.4-slim
 
 # ---- Stage 1: compile the gems -------------------------------------------
 # Compilers and -dev headers live only in this stage, so they never reach
@@ -34,8 +37,10 @@ ENV LANG=C.UTF-8 \
     LANGUAGE=C.UTF-8 \
     LC_ALL=C.UTF-8
 
-# Shared libraries the compiled gems link against (no compilers or headers).
+# Shared libraries the compiled gems link against (no compilers or headers),
+# plus any OS security fixes released since the base image was built.
 RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
     apt-get install -y --no-install-recommends \
         libxml2 \
         libxslt1.1 \

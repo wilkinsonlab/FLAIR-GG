@@ -18,6 +18,36 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.11] - 2026-12-24
+
+### Changed
+
+- The image is built on Ruby 3.4 (`ruby:3.4-slim`) instead of Ruby 3.2,
+  which has reached end of life. The Dockerfile's old warning, that the
+  json-ld libraries clash with the json gem from Ruby 3.3 on, no longer
+  holds with the gem versions in `Gemfile.lock` (json 2.19, json-ld 3.3).
+  The runtime stage also runs `apt-get upgrade`, so OS security fixes
+  released after the base image are included.
+- Conservative gem updates for known vulnerabilities: actionpack,
+  actionview and activesupport 8.1.4.1, concurrent-ruby 1.3.8, crass 1.0.10,
+  faraday 2.17.0, faraday-http-cache 3.0.1, jwt 3.5.0, rack 2.2.26, and the
+  nokogiri (1.19.8), loofah and rails-html-sanitizer updates they pulled in.
+  faraday-http-cache is a major version jump, allowed by metainspector
+  5.17.3; the VP does not call metainspector or faraday itself.
+
+  Checked: the test suite (184 examples) passes under Ruby 3.2.4 and 3.4.13.
+  The new image and the 0.4.10 image were booted side by side and gave the
+  same status codes and byte counts on the main pages (home, resources,
+  service types, keyword and ontology search, MCP tool list). Trivy, HIGH
+  and CRITICAL: OS packages 155 (80 fixable) → 74 (none fixable yet); gems
+  23 → 2. The two left are Sinatra 2.2 and rack-protection, fixed only in
+  Sinatra 4, which is a larger upgrade for another release.
+
+### Credits
+
+- Mark asked for the base-image upgrade alongside the Germplasm.NET MCP
+  move to Ruby 3.4, and for it to be checked before release.
+
 ## [0.4.10] - 2026-12-22
 
 ### Fixed
