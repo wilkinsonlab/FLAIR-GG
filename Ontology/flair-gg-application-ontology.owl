@@ -207,6 +207,20 @@
         <rdfs:comment>Places points (e.g. collecting sites, occurrences) in the units of a map layer, such as provinces or protected sites. The data service type of the MCP tool "assign_units"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_occurrence_points">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: occurrence points</rdfs:label>
+        <rdfs:comment>Saves every GBIF occurrence point of a species in one or more areas, and returns a key to them, for placing in map units and gap analysis. The data service type of the MCP tool "occurrence_points"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_unit_coverage">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: unit coverage</rdfs:label>
+        <rdfs:comment>Gap analysis: compares wild occurrences with germplasm bank accessions, unit by unit of a map layer, giving the coverage and the units with no accession (the gaps). The data service type of the MCP tool "unit_coverage"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
 </rdf:RDF>
 
 
