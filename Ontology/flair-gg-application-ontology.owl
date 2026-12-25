@@ -221,6 +221,13 @@
         <rdfs:comment>Gap analysis: compares wild occurrences with germplasm bank accessions, unit by unit of a map layer, giving the coverage and the units with no accession (the gaps). The data service type of the MCP tool "unit_coverage"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_elc_map">
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool"/>
+        <rdfs:subClassOf rdf:resource="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Geographic"/>
+        <rdfs:label>MCP tool: ELC map</rdfs:label>
+        <rdfs:comment>Makes an ecogeographic land characterization (ELC) map of an area from climate, soil and terrain maps, as CAPFITOGEN does: categories of similar environment, usable as map units for gap analysis. The data service type of the MCP tool "elc_map"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
+    </owl:Class>
+
 </rdf:RDF>
 
 
