@@ -1,5 +1,11 @@
 # Development notes — `fdp-index-sparql` branch
 
+> **2026-12-25: the MCP code has left the VP.** Everything below about `mcp_routes.rb`, `lib/mcp_tools/` and the
+> endpoint `/flair-gg-vp-server/mcp` is history. The MCP tools now live in the Germplasm.NET MCP server
+> (https://github.com/wilkinsonlab/germplasm.net, folder `mcp/`, live at https://vp.linkeddata.systems/mcp).
+> The VP keeps only redirects from its old addresses (`app/controllers/moved_routes.rb`) and the provenance
+> code its own service nanopubs use (`lib/provenance/`). See the README.
+
 Session handoff doc, kept in git so it follows you across machines. Local
 `main` reflects what's actually deployed to production
 (`vp.linkeddata.systems`) — this branch is where the in-progress cleanup
@@ -71,7 +77,8 @@ a fresh start pointed at it fails before serving anything.
 - **MCP is hand-implemented, not via an SDK** (plain JSON-RPC over Sinatra).
   Deliberate: keeps everything in the project's native Ruby/Sinatra stack
   rather than pulling in Node/Python tooling the maintainer doesn't use day
-  to day.
+  to day. (Still true of the Germplasm.NET MCP server, where the MCP code
+  now lives; the VP has none.)
 - **`main` is a real, in-use deployment**, not a demo — a colleague
   (Alberto) relies on it for thesis work. Don't deploy branch work to
   production without an explicit go-ahead; test on a branch first (as this
@@ -132,7 +139,7 @@ above describe how it got there. Kept as history, not a live TODO list.
 - ~~Exposing more of the VP's functionality as additional MCP tools~~ and
   ~~a raw/ad-hoc SPARQL-query MCP tool~~ - **both done**: `sparql_query`
   and `iucn_endangerment_status` now exist alongside `keyword_search`
-  (see `lib/mcp_tools/`). `iucn_endangerment_status` is also the first
+  (since 2026-12-25 in the Germplasm.NET MCP server, not here). `iucn_endangerment_status` is also the first
   instance of "one MCP tool per registered data service type" from the
   idea below, via the `RawServiceTypeCall` base class.
 - DataService health/liveness monitoring, and eventually one MCP tool per

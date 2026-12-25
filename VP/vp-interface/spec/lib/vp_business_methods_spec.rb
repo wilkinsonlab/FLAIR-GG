@@ -11,6 +11,9 @@ require_relative '../spec_helper'
 RSpec.describe VP do
   subject(:vp) { described_class.current_vp }
 
+  # The "Website" links ask the index for the FDP home pages (see Homepages).
+  before { allow(vp).to receive(:fdp_homepages_query).and_return([]) }
+
   def fdp_row(overrides = {})
     {
       resource: 'http://example.org/dataset/1', resourceName: 'Example Dataset',

@@ -206,7 +206,8 @@ service execution, word cloud, the MCP endpoint for AI assistants) was
 written from that code, not guessed — if the platform's feature set
 changes materially, this page should be updated to match, ideally by
 re-reading `VP/vp-interface/app/controllers/routes.rb` and
-`VP/vp-interface/lib/mcp_tools/` rather than editing from memory.
+the Germplasm.NET MCP server's tools (github.com/wilkinsonlab/germplasm.net, `mcp/`;
+the VP itself has had no MCP code since 2026-12-25) rather than editing from memory.
 
 The page cites the project's paper: Cámara Ballesteros et al. (2024),
 *Scientific Data* 11:1386, DOI `10.1038/s41597-024-04243-7`. Update the

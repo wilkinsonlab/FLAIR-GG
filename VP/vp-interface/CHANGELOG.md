@@ -18,6 +18,49 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.15] - 2026-12-25
+
+### Removed
+- **All MCP code.** The MCP tools now live only in the Germplasm.NET MCP server
+  (https://github.com/wilkinsonlab/germplasm.net, folder `mcp/`), which runs beside the VP as the
+  `germplasm-net-mcp` service in this folder's `docker-compose.yml`, at https://vp.linkeddata.systems/mcp.
+  The VP's own copies were out of date and could confuse anyone reading this code. Removed:
+  - `app/controllers/mcp_routes.rb`, `app/views/mcp_layout.erb` and `lib/mcp_tools/`;
+  - their specs, and `doc/mcp_architecture.svg`;
+  - `CommonQueries.execute_raw_sparql`, which only the old `sparql_query` tool used.
+- The MCP endpoint's entries in `doc/openapi.yaml` (removed by hand: regenerating with rspec-openapi
+  added 14,000 lines of per-example paths).
+
+### Changed
+- The old addresses redirect to the MCP server (`app/controllers/moved_routes.rb`), so old links keep
+  working:
+  - `/flair-gg-vp-server/mcp` goes to `/mcp` (308, which keeps the POST);
+  - `/flair-gg-vp-server/charts/collection-timing…` goes to `/charts/collection-timing…` (301).
+  Nanopubs saved before the move name their charts by the old address; the MCP server reads the same
+  LDP folder and decodes the same chart data, so it draws the same chart.
+- The nanopub and LDP code that the VP's own service nanopubs use moved from `lib/mcp_tools/provenance/`
+  to `lib/provenance/`, as module `Provenance` (was `McpTools::Provenance`). It works the same way.
+- docker-compose: VP 0.4.15.
+
+### Fixed
+- **The "Website" link in the resource listings went to the resource's own metadata (a Turtle file on
+  a Lean FDP), not to a page for people.** It now goes to the resource's real home page, with the
+  FDP's opening page only as a last resort (`lib/homepages.rb`):
+  1. the resource's own `dcat:landingPage`, if it is a web page and not a metadata file;
+  2. its contact point's page (`dcat:contactPoint` / `vcard:url`), on the bank's own site;
+  3. the home page of the FAIR Data Point it belongs to (a Lean FDP's root page);
+  4. the resource itself.
+  Checked against the live index: catalogues link to each bank's site, and the other resources link to
+  their landing pages or their bank's contact page. No resource links to a Turtle file, and none needed
+  step 3. `Discoverable` has a `homepage` field, also in the JSON listing.
+- The discovery query never returned landing pages: it bound `?resourceHomePage` but selected
+  `?resourceHomepage` (SPARQL variable names are case-sensitive).
+
+### Credits
+- Mark Wilkinson asked to purge the MCP code from the VP. He also spotted the "Website" link going to the
+  Turtle file, and set the rule: the real home page first (he pointed to the contact field), and the
+  FDP's opening page only as the fallback.
+
 ## [0.4.14] - 2026-12-25
 
 ### Changed

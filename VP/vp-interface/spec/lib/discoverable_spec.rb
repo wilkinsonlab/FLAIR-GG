@@ -12,8 +12,15 @@ RSpec.describe Discoverable do
   describe '#to_json' do
     it 'serializes all attributes as real fields, not a Ruby object-inspect string' do
       json = JSON.parse(described_class.new(**attrs).to_json)
-      # #contact is derived from #source in the constructor, not a passed-in attribute.
-      expect(json).to eq(attrs.transform_keys(&:to_s).transform_values(&:to_s).merge('contact' => attrs[:source]))
+      # #contact is derived from #source in the constructor, not a passed-in attribute;
+      # #homepage (the "Website" link) is the resource itself when none is given.
+      expect(json).to eq(attrs.transform_keys(&:to_s).transform_values(&:to_s)
+                              .merge('contact' => attrs[:source], 'homepage' => attrs[:resource]))
+    end
+
+    it 'serializes a given homepage' do
+      json = JSON.parse(described_class.new(**attrs, homepage: 'https://bank.example/').to_json)
+      expect(json['homepage']).to eq('https://bank.example/')
     end
   end
 

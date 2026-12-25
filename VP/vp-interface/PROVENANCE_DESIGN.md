@@ -7,6 +7,12 @@
 > are stored and resolvable, not ephemeral `urn:` nanopubs as section 1
 > proposed. They credit the endpoint; decision A (credit the DCAT
 > publisher) is still open.
+>
+> **2026-12-25:** the MCP tools, `collection_timing` among them, moved to the
+> Germplasm.NET MCP server (https://github.com/wilkinsonlab/germplasm.net,
+> folder `mcp/`). The paths to `lib/mcp_tools/` below are history. The shared
+> nanopub and LDP code the VP's own service nanopubs use is now
+> `lib/provenance/`.
 
 Status: **proposal for review, nothing implemented.** Written 2026-12-09;
 updated the same day for the `species_location` tool and VP 0.4.2 (five tools

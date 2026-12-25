@@ -11,6 +11,7 @@ require 'require_all'
 require_rel 'ontologyservers'
 require_rel 'serviceoutput_processers'
 require_rel 'discoverable'
+require_rel 'homepages'
 require_rel 'common_queries'
 require_relative 'fdp_index_client'
 
@@ -320,6 +321,9 @@ class VP
   def build_from_results(results:)
     discoverables = []
     counter = 1
+    own_pages = Homepages.own_pages(results)
+    roots = Homepages.fdp_roots(results)
+    @all_fdp_roots_for_build = nil # asked of the index at most once per build, only if needed
     #    s (resource URL) t(type) title contact(vcard url)
     results.each do |result|
       #      warn "result is #{result.inspect}"
@@ -349,13 +353,39 @@ class VP
         title: result[:resourceName].to_s, # my mock data
         type: type, # https://w3.org/#Distribution
         icon: icon, # whatever
-        typetag: typetag
+        typetag: typetag,
+        homepage: website_of(result[:resource].to_s, own_pages, roots)
       ) # Distribution
       # discoverables[contact] = [] unless discoverables[contact]
       # discoverables[contact] << { resource: result[:s].to_s, title: result[:title].to_s, type: result[:t].to_s, icon: icon } # rubocop:disable Layout/LineLength
     end
     # sort_discoverables(discoverables: discoverables)
     discoverables
+  end
+
+  # The address of a resource's "Website" link (see Homepages). +roots+ are
+  # the FDP home pages found in the same results; when the resource lies
+  # under none of them (search results do not include the FDPs), the FDP
+  # home pages are asked of the index, once per call of build_from_results.
+  def website_of(resource, own_pages, roots)
+    own = own_pages[resource]
+    return own if own
+    return Homepages.website(resource, roots: roots) if Homepages.root_of(resource, roots)
+
+    @all_fdp_roots_for_build ||= all_fdp_roots
+    Homepages.website(resource, roots: @all_fdp_roots_for_build)
+  end
+
+  # @return [Array<String>] every registered FDP's home page; none if the index cannot say
+  def all_fdp_roots
+    Homepages.fdp_roots(
+      fdp_homepages_query(endpoint: VPConfig::FDPSPARQL).map do |row|
+        { resourceTypeURI: Homepages::FDP_TYPE, resourceHomepage: row[:resourceHomepage] }
+      end
+    )
+  rescue StandardError => e
+    warn "FDP home pages not available: #{e.message}"
+    []
   end
 
   # ths might now be deprecated...

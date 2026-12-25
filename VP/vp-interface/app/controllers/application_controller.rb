@@ -13,7 +13,7 @@ require 'jwt'
 # DO NOT change the order of loading below.  The files contain executable code that builds the overall configuration before this module starts
 require_relative '../../lib/configuration' # VPConfig and FDPConfig
 require_relative 'routes'
-require_relative 'mcp_routes'
+require_relative 'moved_routes' # old MCP and chart addresses, now redirects
 require_relative '../../lib/cache'
 require_relative '../../lib/fdp'
 require_relative '../../lib/vp'

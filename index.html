@@ -120,7 +120,7 @@
         "Network-wide keyword and ontology-term search over FAIR Data Point metadata",
         "Federated execution of data services across every registered provider",
         "Hand-off of results to FLAIR-GG Analytics Jupyter notebooks",
-        "Model Context Protocol (MCP) server at https://vp.linkeddata.systems/flair-gg-vp-server/mcp"
+        "Model Context Protocol (MCP) server at https://vp.linkeddata.systems/mcp"
       ]
     },
     {
@@ -549,17 +549,18 @@
                 each time they run, so new and relocated banks are picked up automatically.</li>
               <li><strong>Grounded in curated analyses.</strong> Each service-type tool points the assistant to the reference Jupyter
                 notebook for that data, so it reproduces the established analysis instead of inventing its own.</li>
-              <li><strong>Native to the platform.</strong> The protocol is implemented directly in the VP's own codebase, with each
-                tool defined in a single file. Adding a tool is a small, reviewable change.</li>
+              <li><strong>Native to the platform's stack.</strong> The protocol is implemented directly in Ruby, in the
+                <a href="https://github.com/wilkinsonlab/germplasm.net">Germplasm.NET MCP server</a> that runs beside the VP,
+                with each tool defined in a single file. Adding a tool is a small, reviewable change.</li>
             </ul>
           </div>
         </div>
 
         <div class="endpoint">
           <span class="lbl">MCP endpoint</span>
-          <code id="mcp-url">https://vp.linkeddata.systems/flair-gg-vp-server/mcp</code>
+          <code id="mcp-url">https://vp.linkeddata.systems/mcp</code>
           <button class="copy-btn" type="button" id="copy-mcp">Copy</button>
-          <a class="more" href="https://vp.linkeddata.systems/flair-gg-vp-server/mcp">Browse the tool catalogue →</a>
+          <a class="more" href="https://germplasm-net.github.io/germplasm-net-tools/">Browse the tool catalogue →</a>
         </div>
       </div>
     </section>
@@ -653,7 +654,7 @@
             <h3>Platform &amp; interfaces</h3>
             <ul class="doclist">
               <li><a href="./VP/index.html"><span>Virtual Platform</span></a></li>
-              <li><a href="https://vp.linkeddata.systems/flair-gg-vp-server/mcp"><span>MCP tool catalogue</span></a></li>
+              <li><a href="https://germplasm-net.github.io/germplasm-net-tools/"><span>MCP tool catalogue</span></a></li>
               <li><a href="https://wilkinsonlab.github.io/FLAIR-GG-Analytics/"><span>FLAIR-GG Analytics notebooks</span></a></li>
               <li><a href="./VP/interfaces/administrative-sparql.yaml"><span>OpenAPI: administrative SPARQL</span></a></li>
               <li><a href="./VP/interfaces/location-sparql.yaml"><span>OpenAPI: location SPARQL</span></a></li>

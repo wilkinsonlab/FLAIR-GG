@@ -1,21 +1,20 @@
 require 'digest'
 require 'json'
-require_relative '../mcp_tools/provenance/ldp_store'
-require_relative '../mcp_tools/provenance/nanopub'
+require_relative '../provenance/ldp_store'
+require_relative '../provenance/nanopub'
 
 # Nanopublications for one DataService execution, saved next to its
 # results in the LDP: the results are +<key>+ (JSON, provider endpoint =>
 # response body, as before) and the nanopubs are +<key>.nq+.
 #
 # One nanopub per provider, so each bank is credited for its own answer.
-# Same model as collection_timing's (+McpTools::Timing::Publication+): the
+# Same model as the Germplasm.NET MCP server's collection_timing: the
 # assertion names the stored file by its SHA-256 and the provider's part of
 # it by the SHA-256 of the bytes the provider sent; the provenance says what
 # was asked of which endpoint and when; the pubinfo names the VP and its
 # version. The VP stores each response unchanged, so there is no derivation
 # activity.
 class ServiceNanopubs
-  Provenance = McpTools::Provenance
   PROV = Provenance::Nanopub::PROV
   DCT = Provenance::Nanopub::DCT
   DCAT = Provenance::Nanopub::DCAT
@@ -68,7 +67,7 @@ class ServiceNanopubs
     nanopubs.map(&:to_nquads).join
   end
 
-  # @return [Array<McpTools::Provenance::Nanopub>] one per provider call
+  # @return [Array<Provenance::Nanopub>] one per provider call
   def nanopubs
     file = Provenance::LdpStore.url_for(file_name)
     @calls.each_with_index.map do |call, i|

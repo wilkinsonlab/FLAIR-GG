@@ -1,9 +1,10 @@
 class Discoverable
   @@alldiscoverables = []
 
-  attr_accessor :source, :contact, :resource, :title, :type, :icon, :typetag
+  attr_accessor :source, :contact, :resource, :title, :type, :icon, :typetag, :homepage
 
-  def initialize(source:, resource:, title:, type:, icon:, typetag:)
+  # @param homepage [String, nil] the address of its "Website" link (see Homepages); the resource itself if nil
+  def initialize(source:, resource:, title:, type:, icon:, typetag:, homepage: nil)
     @source = source # this is the vcard url
     @contact = source.gsub(%r{^https?//}, '') # get rid of the http part of the url
     @resource = resource # this is the address of the resource itself
@@ -11,6 +12,7 @@ class Discoverable
     @type = type
     @icon = icon
     @typetag = typetag
+    @homepage = homepage || resource
     @@alldiscoverables << self
   end
 
@@ -34,7 +36,8 @@ class Discoverable
       title: title,
       type: type,
       icon: icon,
-      typetag: typetag
+      typetag: typetag,
+      homepage: homepage
     }.to_json(*args)
   end
 
@@ -48,11 +51,12 @@ class Discoverable
   end
 
   # we need to avoid duplicates in the @@alldiscoverables
-  def self.create_or_retrieve(source:, resource:, title:, type:, icon:, typetag:)
+  def self.create_or_retrieve(source:, resource:, title:, type:, icon:, typetag:, homepage: nil)
     @@alldiscoverables.each do |d|
       # this is probably redundant, unless another site is pointing to your resource
       return d if d.source == source && d.resource == resource
     end
-    Discoverable.new(source: source, resource: resource, title: title, type: type, icon: icon, typetag: typetag)
+    Discoverable.new(source: source, resource: resource, title: title, type: type, icon: icon, typetag: typetag,
+                     homepage: homepage)
   end
 end

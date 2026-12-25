@@ -64,7 +64,7 @@
                   <% title = disc.title %>
                   <h4>&nbsp;&nbsp;<img src="/images/<%= disc.icon %>" width=25 height=25/> &nbsp;&nbsp;
                   Title: <a href="<%= resource %>" target="_blank"><%= title %></a></h4>
-                  &nbsp;&nbsp;&nbsp;&nbsp;Website: <a href="<%= resource %>" target="_blank"> <%= resource %> </a>
+                  &nbsp;&nbsp;&nbsp;&nbsp;Website: <a href="<%= Rack::Utils.escape_html(disc.homepage) %>" target="_blank"> <%= Rack::Utils.escape_html(disc.homepage) %> </a>
                   <br/>
                   <br/>
                 <% end %>

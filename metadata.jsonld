@@ -93,7 +93,7 @@
         "Network-wide keyword and ontology-term search over FAIR Data Point metadata",
         "Federated execution of data services across every registered provider",
         "Hand-off of results to FLAIR-GG Analytics Jupyter notebooks",
-        "Model Context Protocol (MCP) server at https://vp.linkeddata.systems/flair-gg-vp-server/mcp"
+        "Model Context Protocol (MCP) server at https://vp.linkeddata.systems/mcp"
       ]
     },
     {
