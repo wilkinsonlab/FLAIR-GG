@@ -40,6 +40,12 @@ things noticed along the way, so they don't get lost. Newest decisions first wit
 
 ## Virtual Platform
 
+- **Trivy scan of the final released images (Mark, 2026-12-25).** During development, releases follow
+  each other within hours, so we skip Trivy on them ("we just don't need to do it on images that last only
+  an hour"). Once a version settles, scan the final released image of each: the VP
+  (`markw/flair-gg-vp-server`, now 0.4.12), the Germplasm.NET MCP (`markw/germplasm-net-mcp`, now 0.2.4)
+  and the Lean FDP Index; patch what has a fix. Known at 0.4.11: sinatra 2.2.4 and rack-protection need
+  Sinatra 4.
 - **Homepage redesign: the data-service drop-down will not scale (Mark, 2026-12-24).** Mark and Alberto
   plan to redesign the VP homepage completely; this is one thing it must solve. The sidebar's "Data
   Services" menu ([`VP/vp-interface/app/views/_dataservices.erb`](VP/vp-interface/app/views/_dataservices.erb))
