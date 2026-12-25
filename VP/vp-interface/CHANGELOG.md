@@ -18,7 +18,7 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
-## [Unreleased]
+## [0.4.14] - 2026-12-25
 
 ### Changed
 - The reference-notebook hint (`RawServiceTypeCall::REFERENCE_NOTEBOOK_HINT`) no longer tells an agent
