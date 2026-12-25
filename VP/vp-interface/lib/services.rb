@@ -4,6 +4,7 @@ require 'openapi3_parser'
 require 'cgi'
 require 'rest-client'
 require 'json'
+require 'uri'
 
 class ServiceCollection
   attr_accessor :endpoint, :servicetype, :servicelabel, :allservices, :warnings, :escapedtype
@@ -305,6 +306,31 @@ class Service
     when Hash, Array then pretty ? JSON.pretty_generate(value) : JSON.generate(value)
     else value.to_s
     end
+  end
+
+  # A provider's service failing in one of these ways is reported on the
+  # results page, not allowed to fail the whole run: one provider down must
+  # not hide the other providers' answers.
+  FAILURES = [RestClient::Exception, SocketError, SystemCallError].freeze
+
+  # What to tell the user about a failed call: the service's own message
+  # when it sent one (a JSON {"error": "..."}, as Germplasm.NET's tools do),
+  # or else what happened.
+  # @param error [Exception] one of FAILURES
+  def self.failure_text(endpoint, error)
+    host = URI(endpoint.to_s).host || endpoint.to_s
+    response = error.respond_to?(:response) ? error.response : nil
+    return "#{host} did not answer (#{error.class})" unless response
+
+    own_error_message(response.body) || "#{host} answered HTTP #{error.http_code}"
+  end
+
+  def self.own_error_message(body)
+    parsed = JSON.parse(body.to_s)
+    message = parsed['error'] if parsed.is_a?(Hash)
+    message if message.is_a?(String) && !message.strip.empty?
+  rescue JSON::ParserError
+    nil
   end
 
   def self.execute_get(endpoint:, params:, auth_key: nil, accept: '*/*')

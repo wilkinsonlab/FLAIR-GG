@@ -86,6 +86,41 @@ RSpec.describe 'POST /flair-gg-vp-server/execute-data-services', type: :request 
       expect(last_response.body).not_to include('nanopublication')
     end
 
+    it 'lists the sources that failed, escaped, beside the results of the others' do
+      vp = stub_vp(execute_data_services: ['http://ldp.example.org/FLAIR/abc-123', { 'http://up' => '</textarea>x' },
+                                           nil, { 'http://down' => 'The map service <b> is not responding' }])
+      stub_label_helpers(vp)
+
+      post '/flair-gg-vp-server/execute-data-services', { servicelabel: 'My Cool Service' },
+           { 'HTTP_ACCEPT' => 'text/html' }
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include('Sources that failed', 'The map service &lt;b&gt; is not responding')
+      expect(last_response.body).to include('&lt;&#x2F;textarea&gt;x')
+    end
+
+    it 'says no results were saved when every source failed, not that the cache is down' do
+      vp = stub_vp(execute_data_services: [nil, {}, nil, { 'http://down' => 'down' }])
+      stub_label_helpers(vp)
+
+      post '/flair-gg-vp-server/execute-data-services', { servicelabel: 'My Cool Service' },
+           { 'HTTP_ACCEPT' => 'text/html' }
+
+      expect(last_response.body).to include('No results were saved: none of the sources answered')
+      expect(last_response.body).not_to include('CACHING SERVER IS DOWN')
+    end
+
+    it 'returns the failed sources in the JSON answer' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services_api).and_return([nil, {}, { 'http://down' => 'down' }])
+
+      post '/flair-gg-vp-server/execute-data-services', { uri: 'http://x/op', service_list: ['http://down'] }.to_json,
+           { 'CONTENT_TYPE' => 'application/json' }
+
+      expect(JSON.parse(last_response.body)['errors']).to eq('http://down' => 'down')
+    end
+
     it 'links the nanopublications on the HTML page when they were saved' do
       vp = stub_vp(execute_data_services: ['http://ldp.example.org/FLAIR/abc-123', {},
                                            'http://ldp.example.org/FLAIR/abc-123.nq'])

@@ -24,8 +24,18 @@
           source answered, what it was asked, when, and a SHA-256 fingerprint of its answer, so these results can
           be credited to their sources and checked later.
         <% end %>
+      <% elsif @results.to_h.empty? && @errors.to_h.any? %>
+        <br/>No results were saved: none of the sources answered (see below).
       <% else %>
         <br/>CACHING SERVER IS DOWN - results have NOT been stored!!</b>
+      <% end %>
+
+      <% if @errors.to_h.any? %>
+        <br/><br/>
+        <h2>Sources that failed</h2>
+        <% @errors.each do |site, message| %>
+          <p><b><%= Rack::Utils.escape_html(site) %></b>: <%= Rack::Utils.escape_html(message) %></p>
+        <% end %>
       <% end %>
 
       <br/><br/>
@@ -42,7 +52,7 @@
               <tr>
                 <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
                   <td>
-                      <textarea rows="30" cols="65"><%= @results[site].force_encoding("utf-8") %></textarea>       
+                      <textarea rows="30" cols="65"><%= Rack::Utils.escape_html(@results[site].force_encoding("utf-8")) %></textarea>       
                   </td>
                 </tr>
             </table>

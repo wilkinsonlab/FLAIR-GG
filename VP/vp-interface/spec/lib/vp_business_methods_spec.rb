@@ -121,7 +121,7 @@ RSpec.describe VP do
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
                                                               { 'http://ep1' => 'the body' },
-                                                              'http://ldp.example.org/upload.nq'])
+                                                              'http://ldp.example.org/upload.nq', {}])
     end
 
     it 'POSTs each endpoint when _request_body is present' do
@@ -132,7 +132,51 @@ RSpec.describe VP do
       allow(vp).to receive(:publish_service_nanopubs)
 
       expect(vp.execute_data_services(params: params)).to eq(['http://ldp.example.org/upload',
-                                                              { 'http://ep1' => 'posted body' }, nil])
+                                                              { 'http://ep1' => 'posted body' }, nil, {}])
+    end
+
+    # A provider whose service fails must not hide the others' answers
+    # (before 0.4.13, one failure was a 500 page for the whole run).
+    def failure(status, body)
+      response = instance_double('RestClient::Response', code: status, body: body)
+      RestClient::ExceptionWithResponse.new(response, status)
+    end
+
+    it 'reports a failed provider, with its own message, and keeps the others' do
+      params = { 'endpoint' => %w[http://down.example.org/t http://up.example.org/t] }
+      ok = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
+      down = failure(503, '{"error": "The map service iepnb.gob.es is not responding (HTTP 503)."}')
+      allow(Service).to receive(:execute_get) do |endpoint:, **|
+        raise down if endpoint.include?('down')
+
+        ok
+      end
+      expect(vp).to receive(:process_and_upload_output)
+        .with(results: { 'http://up.example.org/t' => 'the body' }).and_return('http://ldp.example.org/upload')
+      allow(vp).to receive(:publish_service_nanopubs).and_return('http://ldp.example.org/upload.nq')
+
+      location, results, _nanopubs, errors = vp.execute_data_services(params: params)
+      expect([location, results]).to eq(['http://ldp.example.org/upload', { 'http://up.example.org/t' => 'the body' }])
+      expect(errors).to eq('http://down.example.org/t' => 'The map service iepnb.gob.es is not responding (HTTP 503).')
+    end
+
+    it 'says what happened when a failed service sent no message of its own, or did not answer' do
+      params = { 'endpoint' => %w[http://cf.example.org/t http://gone.example.org/t] }
+      allow(Service).to receive(:execute_get) do |endpoint:, **|
+        raise failure(502, 'error code: 502') if endpoint.include?('cf')
+
+        raise SocketError, 'getaddrinfo: Name or service not known'
+      end
+      _location, _results, _nanopubs, errors = vp.execute_data_services(params: params)
+      expect(errors).to eq('http://cf.example.org/t' => 'cf.example.org answered HTTP 502',
+                           'http://gone.example.org/t' => 'gone.example.org did not answer (SocketError)')
+    end
+
+    it 'saves nothing when every provider failed' do
+      allow(Service).to receive(:execute_get).and_raise(failure(503, '{"error": "down"}'))
+      expect(vp).not_to receive(:process_and_upload_output)
+      expect(vp.execute_data_services(params: { 'endpoint' => ['http://ep1'] }))
+        .to eq([nil, {}, nil, { 'http://ep1' => 'down' }])
     end
   end
 
@@ -148,8 +192,15 @@ RSpec.describe VP do
         .with(hash_including(location: 'http://ldp.example.org/upload', servicetype: nil))
 
       expect(vp.execute_data_services_api(json: json)).to eq(
-        ['http://ldp.example.org/upload', { 'http://ep1' => 'the body' }]
+        ['http://ldp.example.org/upload', { 'http://ep1' => 'the body' }, {}]
       )
+    end
+
+    it 'returns the failed providers too, with their messages' do
+      response = instance_double('RestClient::Response', code: 503, body: '{"error": "IEPNB is down"}')
+      allow(Service).to receive(:execute_get).and_raise(RestClient::ExceptionWithResponse.new(response, 503))
+      expect(vp.execute_data_services_api(json: { 'service_list' => ['http://ep1'] }))
+        .to eq([nil, {}, { 'http://ep1' => 'IEPNB is down' }])
     end
   end
 

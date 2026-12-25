@@ -205,6 +205,7 @@ class VP
 
     accept = params.delete('accept')
     results = {}
+    errors = {}
     calls = []
     endpoints.each do |ep|
       endpoint = CGI.unescape(ep)
@@ -220,12 +221,32 @@ class VP
                      end
       calls << call
       results[endpoint] = result.body if result
+    rescue *Service::FAILURES => e
+      errors[endpoint] = source_failed(endpoint, e)
     end
-    downloadlocation = process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
+    downloadlocation = save_results(results)
     servicetype = params['servicetype'] && CGI.unescape(params['servicetype'])
     nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
                                         servicetype: servicetype)
-    [downloadlocation, results, nanopubs] # LDP URLs of the results and of their nanopubs (nil if not saved)
+    # LDP URLs of the results and of their nanopubs (nil if not saved), and
+    # the providers that failed, each with what went wrong.
+    [downloadlocation, results, nanopubs, errors]
+  end
+
+  # A provider that failed is left out of the saved results and the
+  # nanopubs (they record answers), and reported to the user instead.
+  # @return [String] what went wrong, for the results page
+  def source_failed(endpoint, error)
+    warn "data service #{endpoint} failed: #{error.class}: #{error.message}"
+    Service.failure_text(endpoint, error)
+  end
+
+  # Saves the answers that came back; nothing, when every provider failed.
+  # @return [String, nil] where they were saved
+  def save_results(results)
+    return nil if results.empty?
+
+    process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
   end
 
   def execute_data_services_api(json:)
@@ -234,6 +255,7 @@ class VP
     #  service_list: [endpoint, endpoint, endpoint]
     # }
     results = {}
+    errors = {}
     accept = json['accept']
     json.delete 'accept'
 
@@ -251,10 +273,12 @@ class VP
                      end
       calls << call
       results[ep] = result.body if result
+    rescue *Service::FAILURES => e
+      errors[ep] = source_failed(ep, e)
     end
-    downloadlocation = process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
+    downloadlocation = save_results(results)
     publish_service_nanopubs(location: downloadlocation, results: results, calls: calls, servicetype: json['uri'])
-    [downloadlocation, results] # download location is the LDP server URL
+    [downloadlocation, results, errors] # download location is the LDP server URL
   end
 
   # Saves the nanopubs for a DataService execution as <key>.nq next to the

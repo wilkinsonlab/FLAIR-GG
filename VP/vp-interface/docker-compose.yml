@@ -1,6 +1,6 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.4.12
+    image: markw/flair-gg-vp-server:0.4.13
     restart: unless-stopped
     hostname: "flairgg"
     ports:
@@ -28,7 +28,7 @@ services:
   # client would, so it does not depend on the VP container. It shares the VP's LDP
   # account and folder, so the notebooks open its keys exactly like the VP's.
   germplasm-net-mcp:
-    image: markw/germplasm-net-mcp:0.2.4
+    image: markw/germplasm-net-mcp:0.2.5
     restart: unless-stopped
     ports:
       - "127.0.0.1:4568:4567"   # reverse proxy: /mcp and /charts/ -> 127.0.0.1:4568

@@ -313,12 +313,12 @@ class VPRoutes < Sinatra::Base
       serviceuri = j['uri'] ? j['uri'].gsub(%r{.*[/\#](\S+)}, '\1') : 'unknown'
       servicelabel = VP.current_vp.build_service_label(serviceuri)
       analytics = VP.current_vp.notebook_url(servicelabel)
-      location, results = VP.current_vp.execute_data_services_api(json: j)
+      location, results, errors = VP.current_vp.execute_data_services_api(json: j)
       content_type :json
-      { 'location' => location, 'jupyter' => analytics, 'results' => results }.to_json
+      { 'location' => location, 'jupyter' => analytics, 'results' => results, 'errors' => errors }.to_json
     else
       @servicelabel = VP.current_vp.build_service_label(params['servicelabel'])
-      @location, @results, @nanopubs = VP.current_vp.execute_data_services(params: params)
+      @location, @results, @nanopubs, @errors = VP.current_vp.execute_data_services(params: params)
       respond_with(html_view: :execution_results_layout,
                    json_body: { 'location' => @location, 'jupyter' => @servicelabel })
     end

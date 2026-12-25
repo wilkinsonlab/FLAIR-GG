@@ -18,6 +18,37 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.13] - 2026-12-25
+
+### Fixed
+
+- A provider whose service fails no longer breaks the whole run. Before,
+  any answer other than 2xx (or no answer) from one provider raised out of
+  `execute_data_services`, the user got a bare 500 page, and the other
+  providers' results were lost. Now the failure is caught per provider
+  (`Service::FAILURES`): the others' results are saved and shown as before,
+  and the results page lists the "Sources that failed", each with the
+  service's own message when it sent one (a JSON `{"error": ...}`, as the
+  Germplasm.NET tools do), or else what happened ("answered HTTP 502",
+  "did not answer"). Failed providers are left out of the saved results and
+  the nanopubs, so the saved data keeps the shape the notebooks read. When
+  every provider fails nothing is saved, and the page says so instead of
+  "CACHING SERVER IS DOWN". The JSON answer (Mode 1) gains an `errors` field.
+- The results boxes escape what a provider sent, as the services form has
+  done since 0.4.11.
+- Germplasm.NET MCP 0.2.5 (docker-compose): a failed source answers 503
+  (Cloudflare replaced its 502 with its own page, hiding the message), says
+  plainly when the fault is at the publisher, and retries brief failures.
+
+### Credits
+
+- Mark decided how a failing publisher should be handled: a status that
+  reaches the VP form, plain words saying where the fault is, a short retry,
+  a search for a second distribution, and no caching of publishers' data
+  (republishing and licence risks); uptime monitoring later, as its own
+  service. The VP change follows from his first decision: without it no
+  status code could have reached the form.
+
 ## [0.4.12] - 2026-12-24
 
 ### Fixed
