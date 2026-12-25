@@ -18,6 +18,16 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [Unreleased]
+
+### Changed
+- The reference-notebook hint (`RawServiceTypeCall::REFERENCE_NOTEBOOK_HINT`) no longer tells an agent
+  whose fetch tool is restricted to look for another tool with broader network access, which invited
+  agents to work around their client's limits. Reading the notebook is now optional; an agent that
+  cannot read it presents the data plainly. Flagged by Claude on claude.ai; passed on by Mark Wilkinson.
+  The same fix is in the Germplasm.NET MCP server 0.3.1.
+- docker-compose: Germplasm.NET MCP 0.3.1.
+
 ## [0.4.13] - 2026-12-25
 
 ### Fixed
