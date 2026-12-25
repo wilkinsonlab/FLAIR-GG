@@ -36,6 +36,10 @@ tag now all aligned to this one number going forward.
   "CACHING SERVER IS DOWN". The JSON answer (Mode 1) gains an `errors` field.
 - The results boxes escape what a provider sent, as the services form has
   done since 0.4.11.
+
+### Changed
+
+- The footer's copyright reads 2023–2027 (Mark's request).
 - Germplasm.NET MCP 0.2.5 (docker-compose): a failed source answers 503
   (Cloudflare replaced its 502 with its own page, hiding the message), says
   plainly when the fault is at the publisher, and retries brief failures.
