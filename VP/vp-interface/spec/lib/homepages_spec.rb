@@ -83,6 +83,16 @@ RSpec.describe VP do
       expect(listed.first.contact).to eq('bank.example/contacto')
     end
 
+    it 'puts a resource with several types under its DCAT type, whatever the row order' do
+      layer = "#{root}m.ttl#layer"
+      allow(vp).to receive(:fdp_homepages_query).and_return([])
+      rows = [row(layer, 'https://w3id.org/germplasm-net/vocab/map-layers#MapLayer'),
+              row(layer, 'http://www.w3.org/ns/dcat#Dataset')]
+      [rows, rows.reverse].each do |ordered|
+        expect(vp.build_from_results(results: ordered).map(&:typetag)).to eq(['dataset'])
+      end
+    end
+
     it 'leaves the contact empty when the record gives none' do
       rows = [row("#{root}h.ttl#series", 'http://www.w3.org/ns/dcat#DatasetSeries', 'https://bank.example/')]
       expect(vp.build_from_results(results: rows).first.source).to eq('')

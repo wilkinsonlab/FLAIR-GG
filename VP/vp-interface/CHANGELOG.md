@@ -31,6 +31,10 @@ tag now all aligned to this one number going forward.
   (0.4.16) still showed six catalogues titled "Germplasm Bank Collections" after a force-refresh. Now
   force-refresh empties the store (`Discoverable.clear`, called from `VP.restart`), and a known object is
   also refreshed from each new answer (title, type, icon, homepage), so changes show without either.
+- A resource with several types (a Germplasm.NET map layer is a `dcat:Dataset` and a `MapLayer`) comes
+  back on several rows in no set order, so its tab depended on row order. The DCAT type now decides
+  (`VP#one_row_per_resource`): the 17 map layers stay under Datasets. Found by the 0.4.17 image test,
+  where refreshing from every row had moved them to Other.
 - `Discoverable.all` misspelled its class variable (`@@alldisoverables`) and would have raised if called.
 - docker-compose: VP 0.4.17.
 

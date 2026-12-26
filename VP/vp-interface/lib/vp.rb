@@ -325,7 +325,7 @@ class VP
     contacts = Homepages.contact_pages(results) # one per resource, so a resource is listed once
     roots = Homepages.fdp_roots(results)
     @all_fdp_roots_for_build = nil # asked of the index at most once per build, only if needed
-    results.each do |result|
+    one_row_per_resource(results).each do |result|
       #      warn "result is #{result.inspect}"
       # SELECT DISTINCT
       # ?resource ?fdp
@@ -357,6 +357,24 @@ class VP
     end
     # sort_discoverables(discoverables: discoverables)
     discoverables.uniq # a resource spans several rows (two landing pages, say): list it once
+  end
+
+  DCAT_CORE_TYPES = %w[Catalog Dataset Distribution DataService].map { |t| "http://www.w3.org/ns/dcat##{t}" }.freeze
+
+  # The row that decides each resource's type (its tab): a resource with several types comes back on
+  # several rows, in no set order. Prefer a DCAT core type (a Germplasm.NET map layer is a dcat:Dataset
+  # and a MapLayer: it belongs under Datasets), and for a DataService a row with its service type.
+  # Website and contact pages are read from all the rows (see Homepages).
+  def one_row_per_resource(results)
+    results.to_a.group_by { |row| row[:resource].to_s }.map do |_resource, rows|
+      rows.find { |row| core_typed?(row) } || rows.find { |row| row[:resourceTypeURI].to_s !~ /\#Resource\z/ } ||
+        rows.first
+    end
+  end
+
+  def core_typed?(row)
+    type = row[:resourceTypeURI].to_s
+    DCAT_CORE_TYPES.include?(type) && (!type.end_with?('#DataService') || !row[:ServiceType].to_s.empty?)
   end
 
   # The address of a resource's "Website" link (see Homepages). +roots+ are
