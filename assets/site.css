@@ -188,6 +188,8 @@ section.block.dark a { color: #8ee0a9; }
 .cite-lbl { font: 600 .76rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--seed); }
 .cite p { margin: 0; font-size: .95rem; color: var(--ink-2); }
 .cite strong { color: var(--ink); font-weight: 600; }
+.cited-by { margin-top: 14px; }
+.cited-by ul { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; font-size: .95rem; color: var(--ink-2); }
 @media (max-width: 640px) { .cite { grid-template-columns: 1fr; } }
 
 /* ---------- network members ---------- */
