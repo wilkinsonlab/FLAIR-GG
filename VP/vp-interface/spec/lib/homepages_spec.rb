@@ -70,7 +70,23 @@ RSpec.describe VP do
 
   def row(resource, type, homepage = nil)
     { resource: resource, resourceName: resource, resourceTypeURI: type, ServiceType: 'http://x/type',
-      contact: 'http://example.org/contact', resourceHomepage: homepage }
+      resourceHomepage: homepage }
+  end
+
+  describe '#build_from_results: grouping by contact page (the Other tab)' do
+    it "takes each resource's contact page, once, without a final slash, even over several rows" do
+      fdp = "#{root}g.ttl#fdp"
+      rows = [row(fdp, Homepages::FDP_TYPE).merge(contactPage: RDF::URI('https://bank.example/contacto/')),
+              row(fdp, Homepages::FDP_TYPE).merge(contactPage: RDF::URI('https://bank.example/other'))]
+      listed = vp.build_from_results(results: rows)
+      expect(listed.map(&:source)).to eq(['https://bank.example/contacto'])
+      expect(listed.first.contact).to eq('bank.example/contacto')
+    end
+
+    it 'leaves the contact empty when the record gives none' do
+      rows = [row("#{root}h.ttl#series", 'http://www.w3.org/ns/dcat#DatasetSeries', 'https://bank.example/')]
+      expect(vp.build_from_results(results: rows).first.source).to eq('')
+    end
   end
 
   describe '#build_from_results: the Website link' do

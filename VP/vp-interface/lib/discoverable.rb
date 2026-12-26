@@ -5,8 +5,8 @@ class Discoverable
 
   # @param homepage [String, nil] the address of its "Website" link (see Homepages); the resource itself if nil
   def initialize(source:, resource:, title:, type:, icon:, typetag:, homepage: nil)
-    @source = source # this is the vcard url
-    @contact = source.gsub(%r{^https?//}, '') # get rid of the http part of the url
+    @source = source # its contact page (dcat:contactPoint / vcard:url); '' if none
+    @contact = source.sub(%r{\Ahttps?://}, '') # the same, without the http(s)://
     @resource = resource # this is the address of the resource itself
     @title = title
     @type = type

@@ -105,15 +105,10 @@ PREFIX ldp: <http://www.w3.org/ns/ldp#>
 
 
             OPTIONAL { ?resource dcat:landingPage ?resourceHomepage }
-            OPTIONAL { ?resource dcat:contactPoint ?contactPoint . ?contactPoint vcard:url ?contactPage }
+            OPTIONAL { ?resource dcat:contactPoint ?contactPoint . ?contactPoint vcard:url|vcard:hasURL ?contactPage }
             OPTIONAL { ?resource dcterms:description ?resourceDescription }
             OPTIONAL { ?resource foaf:logo ?resourceLogo }
             OPTIONAL { ?resource dcterms:publisher [ foaf:logo ?publisherLogo ] }
-            OPTIONAL {
-                      ?resource dcat:contactPoint ?c .
-                      ?c vcard:hasURL ?url .
-                      ?url vcard:url ?contact .
-                    }
 
           BIND (
             REPLACE(
@@ -177,16 +172,11 @@ PREFIX ldp: <http://www.w3.org/ns/ldp#>
         )
 
         OPTIONAL { ?resource dcat:landingPage ?resourceHomepage }
-            OPTIONAL { ?resource dcat:contactPoint ?contactPoint . ?contactPoint vcard:url ?contactPage }
+        OPTIONAL { ?resource dcat:contactPoint ?contactPoint . ?contactPoint vcard:url|vcard:hasURL ?contactPage }
         OPTIONAL { ?resource dcterms:type ?ServiceType . }
         OPTIONAL { ?resource dcterms:description ?resourceDescription }
         OPTIONAL { ?resource foaf:logo ?resourceLogo }
         OPTIONAL { ?resource dcterms:publisher [ foaf:logo ?publisherLogo ] }
-        OPTIONAL {
-                    ?resource dcat:contactPoint ?c .
-                    ?c vcard:hasURL ?url .
-                    ?url vcard:url ?contact .
-                  }
 
 
         BIND (

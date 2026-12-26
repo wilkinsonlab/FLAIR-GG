@@ -39,6 +39,14 @@ module Homepages
     first_web_pages(results, :contactPage).merge(pages)
   end
 
+  # @param results [Enumerable] rows of the discovery query
+  # @return [Hash{String => String}] resource IRI => its contact point's page
+  #   (one per resource, the first that is a web page), without a final slash.
+  #   The listings group resources by it ("Contact:").
+  def contact_pages(results)
+    first_web_pages(results, :contactPage).transform_values { |page| page.sub(%r{/+\z}, '') }
+  end
+
   def first_web_pages(results, column)
     results.to_a.each_with_object({}) do |row, pages|
       page = row[column].to_s

@@ -320,11 +320,10 @@ class VP
 
   def build_from_results(results:)
     discoverables = []
-    counter = 1
     own_pages = Homepages.own_pages(results)
+    contacts = Homepages.contact_pages(results) # one per resource, so a resource is listed once
     roots = Homepages.fdp_roots(results)
     @all_fdp_roots_for_build = nil # asked of the index at most once per build, only if needed
-    #    s (resource URL) t(type) title contact(vcard url)
     results.each do |result|
       #      warn "result is #{result.inspect}"
       # SELECT DISTINCT
@@ -343,12 +342,8 @@ class VP
       # if it is a dataservice without a service type, then it is a top level FDP
       next if typetag == 'dataservice' && result[:ServiceType].to_s.empty?
 
-      frozen = result[:contact].to_s
-      source = frozen.dup
-      source = "No Contact Provided (#{counter})" and counter += 1 unless source
-      source.gsub!(%r{/\s*$}, '') # no diference between http://my.org/  and http://my.org
       discoverables << Discoverable.create_or_retrieve(
-        source: source, # mylab.com
+        source: contacts.fetch(result[:resource].to_s, ''), # its contact page; '' if none
         resource: result[:resource].to_s, # https://mylab.com/dist/1234231
         title: result[:resourceName].to_s, # my mock data
         type: type, # https://w3.org/#Distribution
@@ -360,7 +355,7 @@ class VP
       # discoverables[contact] << { resource: result[:s].to_s, title: result[:title].to_s, type: result[:t].to_s, icon: icon } # rubocop:disable Layout/LineLength
     end
     # sort_discoverables(discoverables: discoverables)
-    discoverables
+    discoverables.uniq # a resource spans several rows (two landing pages, say): list it once
   end
 
   # The address of a resource's "Website" link (see Homepages). +roots+ are

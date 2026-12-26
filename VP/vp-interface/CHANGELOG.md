@@ -18,6 +18,28 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.16] - 2026-12-26
+
+### Fixed
+- **The "Other" tab's group headings ("SOURCE:") were always empty.** The discovery query read each
+  resource's contact page through `vcard:hasURL` / `vcard:url`, a path no record uses, and never selected
+  it. The resources in the index give it directly, as `dcat:contactPoint [ vcard:url <page> ]`. The query
+  now reads `vcard:url` (or `vcard:hasURL`, the other spelling), and every listing groups resources by
+  their contact page, one per resource, without a final slash (`Homepages.contact_pages`). The Other tab
+  heads each group "Contact: <page>" ("No contact page given" when there is none), and each entry shows
+  its kind (FAIR Data Point, Dataset Series…) and its "Website" link, like the other tabs.
+- **Resources were listed once per query row**, so a resource with two landing pages, for example, was
+  listed twice, and the tab counts were too high. On the live index on 2026-12-26, 103 resources were
+  listed as 122. Each resource is now listed once.
+- The tab labels ended in `}` instead of `)` ("Catalogs (10}").
+- `Discoverable#contact` (the contact page without `http(s)://`, in the JSON listing) kept the
+  `http(s)://`: its pattern lacked the colon.
+- docker-compose: VP 0.4.16.
+
+### Credits
+- Mark Wilkinson asked for this fix when it was offered, after the 0.4.15 release; I found the bug while
+  checking 0.4.15's "Website" links.
+
 ## [0.4.15] - 2026-12-25
 
 ### Removed

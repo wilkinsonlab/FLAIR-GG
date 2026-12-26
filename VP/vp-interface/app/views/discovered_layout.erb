@@ -35,19 +35,19 @@
   
 			<div class="pcss3t pcss3t-effect-scale pcss3t-theme-1">
 				<input type="radio" name="pcss3t" checked  id="catalog" class="tab-content-first">
-				<label for="catalog"><i class="fa-solid fa-book"></i>Catalogs (<%= catno %>}</label>
+				<label for="catalog"><i class="fa-solid fa-book"></i>Catalogs (<%= catno %>)</label>
 				
 				<input type="radio" name="pcss3t" id="dataset" class="tab-content-2">
-				<label for="dataset"><i class="fa-solid fa-database"></i>Datasets (<%= dsno %>}</label>
+				<label for="dataset"><i class="fa-solid fa-database"></i>Datasets (<%= dsno %>)</label>
 				
 				<input type="radio" name="pcss3t" id="distribution" class="tab-content-3">
-				<label for="distribution"><i class="fa-solid fa-table"></i>Distributions (<%= distno %>}</label>
+				<label for="distribution"><i class="fa-solid fa-table"></i>Distributions (<%= distno %>)</label>
 				
 				<input type="radio" name="pcss3t" id="dataservice" class="tab-content-4">
-				<label for="dataservice"><i class="fa-solid fa-gears"></i>Services (<%= datsno %>}</label>
+				<label for="dataservice"><i class="fa-solid fa-gears"></i>Services (<%= datsno %>)</label>
 
 				<input type="radio" name="pcss3t" id="other" class="tab-content-last">
-				<label for="other"><i class="fa-solid fa-circle-question"></i>Other (<%= otherno %>}</label>
+				<label for="other"><i class="fa-solid fa-circle-question"></i>Other (<%= otherno %>)</label>
 
 
         <ul>
@@ -80,17 +80,19 @@
               <% thistabresources = @discoverables.reject {|d| ["catalog", "dataset", "distribution", "dataservice"].include? d.typetag}%>
               <% sources = thistabresources.map {|d| d.source}; sources.uniq! %>
 
-              <% sources.each do |source| %>
-                <h4>SOURCE: <a href="<%= source %>" target="_blank"><%= source %></a></h4>
-                <% thistabresources.select {|d| d.source == source}.each do |disc| %>
-                  <% resource = disc.resource %>
-                  <% title = disc.title %>
-                  &nbsp;&nbsp;<img src="/images/<%= disc.icon %>" width=25 height=25/> &nbsp;&nbsp;
-                  Resource: <a href="<%= resource %>" target="_blank"> <%= title %> </a>
-                  <br/>
+              <% sources.sort_by { |s| [s.empty? ? 1 : 0, s] }.each do |source| %>
+                <% if source.empty? %>
+                <h4>No contact page given</h4>
+                <% else %>
+                <h4>Contact: <a href="<%= Rack::Utils.escape_html(source) %>" target="_blank"><%= Rack::Utils.escape_html(source) %></a></h4>
                 <% end %>
-                <br/>
-                <br/>
+                <% thistabresources.select {|d| d.source == source}.each do |disc| %>
+                  <% kind = disc.type.split(/[#\/]/).last.gsub(/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/, ' ') %>
+                  &nbsp;&nbsp;<img src="/images/<%= disc.icon %>" width=25 height=25/> &nbsp;&nbsp;
+                  <%= Rack::Utils.escape_html(kind) %>: <a href="<%= Rack::Utils.escape_html(disc.resource) %>" target="_blank"> <%= Rack::Utils.escape_html(disc.title) %> </a>
+                  <br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Website: <a href="<%= Rack::Utils.escape_html(disc.homepage) %>" target="_blank"> <%= Rack::Utils.escape_html(disc.homepage) %> </a>
+                  <br/><br/>
+                <% end %>
               <% end %>
             </li>                  
           <% end %>
