@@ -228,6 +228,12 @@
         <rdfs:comment>Makes an ecogeographic land characterization (ELC) map of an area from climate, soil and terrain maps, as CAPFITOGEN does: categories of similar environment, usable as map units for gap analysis. The data service type of the MCP tool "elc_map"; one type per tool, so each tool is a separate, discoverable data service.</rdfs:comment>
     </owl:Class>
 
+    <owl:Class rdf:about="https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#Map_page">
+        <rdfs:subClassOf rdf:resource="http://edamontology.org/operation_0337"/>
+        <rdfs:label>Map page</rdfs:label>
+        <rdfs:comment>Shows a saved result (e.g. a gap analysis) as an interactive web map, for people: the units coloured by status, with the points on top. The data service type of the map pages of the Germplasm.NET server, whose endpoint answers with a page&apos;s address from the result&apos;s key. Not an MCP tool: AI agents get the page&apos;s link in the tools&apos; own answers (added 2026-12-26).</rdfs:comment>
+    </owl:Class>
+
 </rdf:RDF>
 
 
