@@ -73,7 +73,7 @@
         {
           "@type": "MonetaryGrant",
           "name": "Severo Ochoa Program for Centres of Excellence in R&D 2022-2025",
-          "description": "Supports the FLAIR-GG computational infrastructure; awarded to the Center for Plant Biotechnology and Genomics (CBGP UPM-INIA/CSIC).",
+          "description": "Supports the FLAIR-GG computational infrastructure; awarded to the Center for Plant Biotechnology and Genomics (CBGP, UPM-CSIC).",
           "funder": { "@id": "https://ror.org/003x0zc53" },
           "recipient": { "@id": "https://ror.org/04mfzb702" }
         }
@@ -133,7 +133,7 @@
       "affiliation": { "@id": "https://ror.org/04mfzb702" }
     },
     { "@id": "https://ror.org/03n6nwv02", "@type": "Organization", "name": "Universidad Politécnica de Madrid" },
-    { "@id": "https://ror.org/04mfzb702", "@type": "ResearchOrganization", "name": "Centre for Plant Biotechnology and Genomics (CBGP UPM-INIA/CSIC)" },
+    { "@id": "https://ror.org/04mfzb702", "@type": "ResearchOrganization", "name": "Centre for Plant Biotechnology and Genomics (CBGP, UPM-CSIC)" },
     { "@id": "https://ror.org/003x0zc53", "@type": "GovernmentOrganization", "name": "Agencia Estatal de Investigación" },
     {
       "@id": "https://doi.org/10.1017/S1479262126100562",
