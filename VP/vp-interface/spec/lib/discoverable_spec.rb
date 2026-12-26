@@ -31,6 +31,14 @@ RSpec.describe Discoverable do
       expect(second).to equal(first)
     end
 
+    it "refreshes a known instance's title and homepage from the new answer" do
+      first = described_class.create_or_retrieve(**attrs.merge(resource: 'http://example.org/res/refresh-1'))
+      again = described_class.create_or_retrieve(**attrs.merge(resource: 'http://example.org/res/refresh-1',
+                                                               title: 'Renamed', homepage: 'https://bank.example/'))
+      expect(again).to equal(first)
+      expect([again.title, again.homepage]).to eq(['Renamed', 'https://bank.example/'])
+    end
+
     it 'creates a new instance for a different resource' do
       first = described_class.create_or_retrieve(**attrs)
       second = described_class.create_or_retrieve(**attrs.merge(resource: 'http://example.org/res/unique-2'))

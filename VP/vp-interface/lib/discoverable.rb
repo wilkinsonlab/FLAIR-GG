@@ -50,13 +50,27 @@ class Discoverable
     @@alldisoverables
   end
 
-  # we need to avoid duplicates in the @@alldiscoverables
+  # One instance per source+resource for the life of the process (no duplicates in
+  # @@alldiscoverables). A known one is refreshed from the current index answer: before
+  # 0.4.17 it was returned unchanged, so a publisher's new title or landing page only
+  # showed after the VP restarted.
   def self.create_or_retrieve(source:, resource:, title:, type:, icon:, typetag:, homepage: nil)
-    @@alldiscoverables.each do |d|
-      # this is probably redundant, unless another site is pointing to your resource
-      return d if d.source == source && d.resource == resource
+    known = @@alldiscoverables.find { |d| d.source == source && d.resource == resource }
+    if known
+      known.refresh(title: title, type: type, icon: icon, typetag: typetag, homepage: homepage)
+    else
+      Discoverable.new(source: source, resource: resource, title: title, type: type, icon: icon,
+                       typetag: typetag, homepage: homepage)
     end
-    Discoverable.new(source: source, resource: resource, title: title, type: type, icon: icon, typetag: typetag,
-                     homepage: homepage)
+  end
+
+  # @return [Discoverable] self, with the fields the index can change set anew
+  def refresh(title:, type:, icon:, typetag:, homepage: nil)
+    @title = title
+    @type = type
+    @icon = icon
+    @typetag = typetag
+    @homepage = homepage || resource
+    self
   end
 end

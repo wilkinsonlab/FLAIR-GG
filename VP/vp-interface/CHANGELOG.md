@@ -24,10 +24,17 @@ tag now all aligned to this one number going forward.
 - **Uneven blank lines in the Catalogs, Datasets, Distributions and Services tabs.** Since 0.4.16 these
   tabs group resources by contact page, and each group still ended with two extra blank lines, so the
   gaps between entries varied. Every entry is now followed by the same space.
+- **A resource's new title or landing page did not appear until the VP restarted.** `Discoverable`
+  keeps one object per resource for the life of the process, and `create_or_retrieve` returned a known
+  one unchanged. `/force-refresh` does not clear that store, so it did not help either: on 2026-12-26,
+  after the five Lean-FDP bank catalogues were retitled and the index had re-read them, the live VP
+  (0.4.16) still showed six catalogues titled "Germplasm Bank Collections" after a force-refresh. A known
+  object is now refreshed from each new answer (title, type, icon, homepage).
 - docker-compose: VP 0.4.17.
 
 ### Credits
-- Mark Wilkinson spotted the uneven gaps on the live VP.
+- Mark Wilkinson spotted the uneven gaps on the live VP, and asked for the bank catalogues to be retitled,
+  which exposed the stale titles.
 
 ## [0.4.16] - 2026-12-26
 
