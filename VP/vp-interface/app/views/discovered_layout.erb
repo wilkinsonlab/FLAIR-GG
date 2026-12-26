@@ -55,9 +55,7 @@
             <li class="<%= contenttab %>">
               <% thistabresources = @discoverables.select {|d| d.typetag == restypefilter}%>
               <% sources = thistabresources.map {|d| d.source}; sources.uniq! %>
-
-
-
+              <%# grouped by contact page (one bank's resources together), with the same space between all entries %>
               <% sources.each do |source| %>
                 <% thistabresources.select {|d| d.source == source}.each do |disc| %>
                   <% resource = disc.resource %>
@@ -68,8 +66,6 @@
                   <br/>
                   <br/>
                 <% end %>
-                <br/>
-                <br/>
               <% end %>
             </li>                  
           <% end %>

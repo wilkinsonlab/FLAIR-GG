@@ -18,6 +18,17 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [0.4.17] - 2026-12-26
+
+### Fixed
+- **Uneven blank lines in the Catalogs, Datasets, Distributions and Services tabs.** Since 0.4.16 these
+  tabs group resources by contact page, and each group still ended with two extra blank lines, so the
+  gaps between entries varied. Every entry is now followed by the same space.
+- docker-compose: VP 0.4.17.
+
+### Credits
+- Mark Wilkinson spotted the uneven gaps on the live VP.
+
 ## [0.4.16] - 2026-12-26
 
 ### Fixed
