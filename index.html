@@ -120,7 +120,7 @@
         "Network-wide keyword and ontology-term search over FAIR Data Point metadata",
         "Federated execution of data services across every registered provider",
         "Hand-off of results to FLAIR-GG Analytics Jupyter notebooks",
-        "Model Context Protocol (MCP) server at https://vp.linkeddata.systems/mcp"
+        "Model Context Protocol (MCP) tools for AI assistants, served by the Germplasm.NET MCP server at https://vp.linkeddata.systems/mcp: network search, the banks' records, gap analysis with map pages, and plant-name matching"
       ]
     },
     {
@@ -438,15 +438,17 @@
           <div class="eyebrow">AI-ready infrastructure</div>
           <h2>AI assistants can query the network directly.</h2>
           <p>
-            The Virtual Platform runs a <strong>Model Context Protocol (MCP)</strong> server, the open standard that lets
-            AI assistants such as Claude call external tools. A researcher can ask a question in plain language. The assistant
-            then queries the live FLAIR-GG network itself and answers from authoritative, up-to-date records,
-            not from what it remembers.
+            The network's tools for AI assistants are served by the
+            <a href="https://github.com/wilkinsonlab/germplasm.net">Germplasm.NET MCP server</a>, which runs beside the
+            Virtual Platform. <strong>Model Context Protocol (MCP)</strong> is the open standard that lets AI assistants
+            such as Claude call external tools. A researcher asks a question in plain language. The assistant calls the
+            tools, which read the live FLAIR-GG banks and public sources such as GBIF and World Flora Online, and it
+            answers from those records, naming each source, not from what it remembers.
           </p>
         </div>
 
-        <figure class="diagram" aria-label="Architecture of the FLAIR-GG MCP server">
-          <svg viewBox="0 0 960 360">
+        <figure class="diagram" aria-label="Architecture of the Germplasm.NET MCP server">
+          <svg viewBox="0 0 960 440">
             <defs>
               <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0 0 L10 5 L0 10 z" fill="#8fb39b" />
@@ -454,80 +456,109 @@
             </defs>
 
             <!-- frame -->
-            <rect class="d-frame" x="418" y="16" width="344" height="328" rx="14" />
-            <text class="d-cap" x="434" y="38">FLAIR-GG VIRTUAL PLATFORM · /mcp</text>
+            <rect class="d-frame" x="396" y="16" width="344" height="344" rx="14" />
+            <text class="d-cap" x="412" y="38">GERMPLASM.NET MCP SERVER · /mcp</text>
+            <text class="d-cap" x="780" y="38">SOURCES, READ LIVE</text>
 
             <!-- edges -->
-            <path class="d-edge" d="M150 178 L176 178" marker-end="url(#ah)" />
-            <path class="d-edge" d="M352 178 L426 178" marker-start="url(#ah)" marker-end="url(#ah)" />
-            <text class="d-lbl" x="385" y="168" text-anchor="middle">JSON-RPC</text>
-            <path class="d-edge" d="M552 166 L586 86" marker-end="url(#ah)" />
-            <path class="d-edge" d="M552 178 L586 178" marker-end="url(#ah)" />
-            <path class="d-edge" d="M552 190 L586 274" marker-end="url(#ah)" />
-            <path class="d-edge" d="M742 72 L798 118" marker-end="url(#ah)" />
-            <path class="d-edge" d="M742 178 L798 150" marker-end="url(#ah)" />
-            <path class="d-edge dash" d="M700 262 C 740 230, 790 210, 838 180" marker-end="url(#ah)" />
-            <text class="d-lbl" x="728" y="236" text-anchor="end">find providers</text>
-            <path class="d-edge" d="M742 290 L806 247" marker-end="url(#ah)" />
-            <path class="d-edge" d="M742 292 L806 289" marker-end="url(#ah)" />
-            <path class="d-edge" d="M742 296 L806 331" marker-end="url(#ah)" />
+            <path class="d-edge" d="M134 200 L150 200" marker-end="url(#ah)" />
+            <path class="d-edge" d="M314 200 L392 200" marker-start="url(#ah)" marker-end="url(#ah)" />
+            <text class="d-lbl" x="353" y="190" text-anchor="middle">JSON-RPC</text>
+            <path class="d-edge" d="M720 79 L790 84" marker-end="url(#ah)" />
+            <path class="d-edge" d="M720 152 L776 162" marker-end="url(#ah)" />
+            <path class="d-edge dash" d="M720 170 L776 228" marker-end="url(#ah)" />
+            <path class="d-edge" d="M720 248 L776 240" marker-end="url(#ah)" />
+            <path class="d-edge" d="M720 262 L776 306" marker-end="url(#ah)" />
+            <path class="d-edge" d="M720 319 L776 254" marker-end="url(#ah)" />
+            <path class="d-edge" d="M568 360 L568 380" marker-end="url(#ah)" />
+            <path class="d-edge dash" d="M412 404 C 200 404, 70 330, 70 236" marker-end="url(#ah)" />
+            <text class="d-lbl" x="300" y="426" text-anchor="middle">opens files and map pages</text>
 
             <!-- researcher -->
-            <rect class="d-box ext" x="16" y="148" width="134" height="60" rx="12" />
-            <text class="d-t dark" x="83" y="174" text-anchor="middle">Researcher</text>
-            <text class="d-s dark" x="83" y="192" text-anchor="middle">asks in plain language</text>
+            <rect class="d-box ext" x="6" y="170" width="128" height="60" rx="12" />
+            <text class="d-t dark" x="70" y="196" text-anchor="middle">Researcher</text>
+            <text class="d-s dark" x="70" y="214" text-anchor="middle">asks in plain language</text>
 
             <!-- assistant -->
-            <rect class="d-box ext" x="180" y="140" width="172" height="76" rx="12" />
-            <text class="d-t dark" x="266" y="170" text-anchor="middle">AI assistant</text>
-            <text class="d-s dark" x="266" y="188" text-anchor="middle">any MCP client</text>
-            <text class="d-s dark" x="266" y="203" text-anchor="middle">(Claude, agents, IDEs…)</text>
+            <rect class="d-box ext" x="154" y="162" width="160" height="76" rx="12" />
+            <text class="d-t dark" x="234" y="192" text-anchor="middle">AI assistant</text>
+            <text class="d-s dark" x="234" y="210" text-anchor="middle">any MCP client</text>
+            <text class="d-s dark" x="234" y="225" text-anchor="middle">(Claude, agents, IDEs…)</text>
 
-            <!-- router -->
-            <rect class="d-box hi" x="430" y="148" width="122" height="60" rx="12" />
-            <text class="d-t" x="491" y="174" text-anchor="middle">Tool router</text>
-            <text class="d-s" x="491" y="192" text-anchor="middle">tools/list · tools/call</text>
+            <!-- tool groups -->
+            <rect class="d-box hi" x="416" y="50" width="304" height="58" rx="10" />
+            <text class="d-t" x="568" y="72" text-anchor="middle">Find in the network</text>
+            <text class="d-m" x="568" y="94" text-anchor="middle">keyword_search · sparql_query</text>
 
-            <!-- tools -->
-            <rect class="d-box" x="590" y="50" width="152" height="44" rx="10" />
-            <text class="d-m" x="666" y="77" text-anchor="middle">keyword_search</text>
-            <rect class="d-box" x="590" y="156" width="152" height="44" rx="10" />
-            <text class="d-m" x="666" y="183" text-anchor="middle">sparql_query</text>
-            <rect class="d-box" x="590" y="262" width="152" height="60" rx="10" />
-            <text class="d-t" x="666" y="286" text-anchor="middle" style="font-size:13px">service-type tools</text>
-            <text class="d-s" x="666" y="304" text-anchor="middle">e.g. IUCN status</text>
+            <rect class="d-box hi" x="416" y="118" width="304" height="76" rx="10" />
+            <text class="d-t" x="568" y="140" text-anchor="middle">The banks' own records</text>
+            <text class="d-m" x="568" y="161" text-anchor="middle">species_location · collection_timing</text>
+            <text class="d-m" x="568" y="179" text-anchor="middle">iucn_endangerment_status</text>
+
+            <rect class="d-box hi" x="416" y="204" width="304" height="76" rx="10" />
+            <text class="d-t" x="568" y="226" text-anchor="middle">Gap analysis</text>
+            <text class="d-m" x="568" y="247" text-anchor="middle">map_layers · assign_units · elc_map</text>
+            <text class="d-m" x="568" y="265" text-anchor="middle">occurrence_points · unit_coverage</text>
+
+            <rect class="d-box hi" x="416" y="290" width="304" height="58" rx="10" />
+            <text class="d-t" x="568" y="312" text-anchor="middle">Plant names</text>
+            <text class="d-m" x="568" y="334" text-anchor="middle">wfo_name_match</text>
+
+            <!-- saved results -->
+            <rect class="d-box" x="416" y="382" width="304" height="46" rx="10" />
+            <text class="d-t" x="568" y="401" text-anchor="middle">Saved results</text>
+            <text class="d-s" x="568" y="418" text-anchor="middle">files · map pages · nanopublications</text>
 
             <!-- index -->
-            <path d="M802 104 a68 12 0 0 1 136 0 v58 a68 12 0 0 1 -136 0 z" fill="#2b6a43" stroke="#8ee0a9" stroke-width="1.2" />
-            <ellipse cx="870" cy="104" rx="68" ry="12" fill="#357a4f" stroke="#8ee0a9" stroke-width="1.2" />
-            <text class="d-t" x="870" y="140" text-anchor="middle">FDP Index</text>
-            <text class="d-s" x="870" y="157" text-anchor="middle">live network metadata</text>
+            <path d="M794 60 a68 12 0 0 1 136 0 v48 a68 12 0 0 1 -136 0 z" fill="#2b6a43" stroke="#8ee0a9" stroke-width="1.2" />
+            <ellipse cx="862" cy="60" rx="68" ry="12" fill="#357a4f" stroke="#8ee0a9" stroke-width="1.2" />
+            <text class="d-t" x="862" y="92" text-anchor="middle">FDP Index</text>
+            <text class="d-s" x="862" y="108" text-anchor="middle">live network metadata</text>
 
-            <!-- providers -->
-            <rect class="d-box prov" x="810" y="230" width="128" height="34" rx="9" />
-            <text class="d-s" x="874" y="251" text-anchor="middle" style="fill:#f1cf8e">Bank A</text>
-            <rect class="d-box prov" x="810" y="272" width="128" height="34" rx="9" />
-            <text class="d-s" x="874" y="293" text-anchor="middle" style="fill:#f1cf8e">Bank B</text>
-            <rect class="d-box prov" x="810" y="314" width="128" height="34" rx="9" />
-            <text class="d-s" x="874" y="335" text-anchor="middle" style="fill:#f1cf8e">Bank N</text>
+            <!-- sources -->
+            <rect class="d-box prov" x="780" y="140" width="164" height="46" rx="9" />
+            <text class="d-t" x="862" y="160" text-anchor="middle" style="fill:#f1cf8e">FLAIR-GG banks</text>
+            <text class="d-s" x="862" y="176" text-anchor="middle">their data services</text>
+
+            <rect class="d-box" x="780" y="206" width="164" height="58" rx="9" />
+            <text class="d-t" x="862" y="228" text-anchor="middle">Public sources</text>
+            <text class="d-s" x="862" y="246" text-anchor="middle">GBIF · iNaturalist · WFO</text>
+
+            <rect class="d-box" x="780" y="284" width="164" height="64" rx="9" />
+            <text class="d-t" x="862" y="306" text-anchor="middle">Map publishers</text>
+            <text class="d-s" x="862" y="323" text-anchor="middle">MITECO · IGN · GADM</text>
+            <text class="d-s" x="862" y="339" text-anchor="middle">CHELSA · SoilGrids</text>
           </svg>
         </figure>
 
-        <div class="tools">
+        <div class="tools two">
           <div class="tool">
-            <div class="name">keyword_search</div>
-            <p>Finds catalogues, datasets and services anywhere in the network whose metadata mentions a term, using the
-              same search that drives the VP's own interface.</p>
+            <h3>Find resources in the network</h3>
+            <div class="name"><span>keyword_search</span> <span>sparql_query <span class="badge">Experimental</span></span></div>
+            <p>Finds catalogues, datasets and data services whose metadata mentions a term, using the same search as the
+              VP's own interface. For what a keyword can't answer (counting, grouping, "who curates this collection, and
+              how do I contact them?") the assistant can ask the FDP Index read-only SPARQL questions.</p>
           </div>
           <div class="tool">
-            <div class="name">sparql_query <span class="badge">Experimental</span></div>
-            <p>Read-only SPARQL over the FDP Index for questions a keyword can't answer: counting, grouping, filtering,
-              and "who curates this collection, and how do I contact them?"</p>
+            <h3>Ask the banks' own records</h3>
+            <div class="name"><span>species_location</span> <span>collection_timing</span> <span>iucn_endangerment_status</span></div>
+            <p>Where every bank collected a species, with the coordinates converted to decimal degrees. When to collect
+              it in Spain, month by month, from the banks' collecting dates and GBIF and iNaturalist records, with a
+              chart. And the IUCN Red List categories each bank lists for its species.</p>
           </div>
           <div class="tool">
-            <div class="name">iucn_endangerment_status</div>
-            <p>Runs the IUCN Red List categorisation service against every live provider and returns each provider's
-              results, so the assistant can compare conservation status across banks.</p>
+            <h3>Gap analysis and collecting plans</h3>
+            <div class="name"><span>occurrence_points</span> <span>map_layers</span> <span>assign_units</span> <span>unit_coverage</span> <span>elc_map</span></div>
+            <p>Compares where a species grows wild (GBIF occurrences) with where the banks have collected it, area by area:
+              provinces, municipalities, protected sites, vegetation series, rainfall, or an ecogeographic land
+              characterization (ELC) map made on demand, as CAPFITOGEN does. The answer names the gaps, and each result
+              has a zoomable web map for choosing where to collect.</p>
+          </div>
+          <div class="tool">
+            <h3>Plant names</h3>
+            <div class="name"><span>wfo_name_match</span></div>
+            <p>Matches plant names to World Flora Online taxa, with a confidence for each name, when a question needs WFO
+              identifiers or brings a list of names from another taxonomy.</p>
           </div>
         </div>
 
@@ -535,23 +566,33 @@
           <div>
             <h3 style="margin-bottom:16px">Questions researchers can simply ask</h3>
             <div class="quotes">
+              <div class="quote">Do the banks' collections of <em>Papaver rhoeas</em> cover the Spanish provinces where it grows wild? Which provinces are gaps? Show me the map.</div>
+              <div class="quote">When is the best month to collect <em>Papaver rhoeas</em> in Castilla-La Mancha?</div>
               <div class="quote">Which banks in the network hold wheat material, and who should I contact at each?</div>
               <div class="quote">Summarise the IUCN categories of the species conserved across the network, broken down by bank.</div>
-              <div class="quote">How many data services of each type does the network offer, and which banks provide them?</div>
             </div>
           </div>
           <div>
             <h3 style="margin-bottom:16px">Designed to grow with the network</h3>
             <ul class="design-notes">
-              <li><strong>One tool per service type.</strong> Every provider of a given service type implements the same interface,
-                so one tool covers them all, and adding a provider requires no change to the tool.</li>
-              <li><strong>Providers are discovered live.</strong> Tools find their providers through the VP's own service discovery
-                each time they run, so new and relocated banks are picked up automatically.</li>
-              <li><strong>Grounded in curated analyses.</strong> Each service-type tool points the assistant to the reference Jupyter
-                notebook for that data, so it reproduces the established analysis instead of inventing its own.</li>
-              <li><strong>Native to the platform's stack.</strong> The protocol is implemented directly in Ruby, in the
-                <a href="https://github.com/wilkinsonlab/germplasm.net">Germplasm.NET MCP server</a> that runs beside the VP,
-                with each tool defined in a single file. Adding a tool is a small, reviewable change.</li>
+              <li><strong>Every tool is also a plain data service.</strong> Each has its own Web address, OpenAPI description
+                and DCAT record in the <a href="https://germplasm-net.github.io/germplasm-net-tools/">tool catalogue</a>, a
+                FAIR Data Point. MCP is one way in, for AI chat; scripts and notebooks can call the same services directly.</li>
+              <li><strong>Sources are found live and read where they are published.</strong> The tools find the banks and
+                their services through the FDP Index each time they run, so new and relocated banks are picked up
+                automatically. Maps are found through their DCAT records and read from their publishers' own files and
+                services. Nothing is copied or re-hosted.</li>
+              <li><strong>Every saved result credits its sources.</strong> Results are saved with a nanopublication that
+                records which sources were used, what they were asked and when, so the results can be cited and checked
+                later.</li>
+              <li><strong>Short answers, full data on request.</strong> The assistant receives a short summary and a key.
+                The complete data are saved as files (CSV, JSON, GeoTIFF) and map pages that the researcher can open and
+                download.</li>
+              <li><strong>A ready-made method.</strong> The
+                <a href="https://github.com/wilkinsonlab/germplasm.net/tree/main/skills/gap-analysis">gap-analysis Skill</a>
+                gives the assistant the recipe that chains the tools, step by step.</li>
+              <li><strong>Open, and separate from the VP.</strong> The server is open source, written in Ruby with one file
+                per tool, and reaches FLAIR-GG only through its public APIs, so it can be deployed anywhere.</li>
             </ul>
           </div>
         </div>
@@ -562,6 +603,10 @@
           <button class="copy-btn" type="button" id="copy-mcp">Copy</button>
           <a class="more" href="https://germplasm-net.github.io/germplasm-net-tools/">Browse the tool catalogue →</a>
         </div>
+        <p style="margin-top:14px;color:#b7cdbd;font-size:.95rem">
+          The server is open: no key or account is needed. Add the address as a custom connector in Claude, or in any
+          other MCP client.
+        </p>
       </div>
     </section>
 

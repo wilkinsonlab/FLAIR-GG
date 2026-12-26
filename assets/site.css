@@ -274,7 +274,9 @@ a.member:hover { border-color: var(--leaf); transform: translateY(-2px); box-sha
 .d-lbl { font: 400 11px var(--sans); fill: #b7cdbd; }
 
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-@media (max-width: 920px) { .tools { grid-template-columns: 1fr; } }
+.tools.two { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 920px) { .tools, .tools.two { grid-template-columns: 1fr; } }
+.tool h3 { font-size: 1.1rem; margin: 0 0 10px; }
 .tool { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--radius); padding: 24px; }
 .tool .name { font: 600 .95rem var(--mono); color: #fff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .tool p { font-size: .95rem; color: #c3d6c8; margin: 0; }
