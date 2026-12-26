@@ -18,6 +18,14 @@ together below as `0.3.6`, incrementing from the last real image tag
 (`0.3.5`), with `VERSION`, the gemspec, and `docker-compose.yml`'s image
 tag now all aligned to this one number going forward.
 
+## [Unreleased]
+
+### Fixed
+- The test suite deleted the tracked `cache/ontology_annotations.json` and `cache/servicetypes.json` (specs
+  that test cache misses remove them), so every test run left the working tree dirty. `spec/spec_helper.rb`
+  now copies `cache/` before the suite and puts it back afterwards, removing files the specs created.
+  Asked for by Mark Wilkinson.
+
 ## [0.4.17] - 2026-12-26
 
 ### Fixed
