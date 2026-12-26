@@ -163,6 +163,26 @@
       "datePublished": "2026",
       "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "17", "isPartOf": { "@type": "Periodical", "name": "Frontiers in Plant Science" } },
       "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
+    },
+    {
+      "@id": "https://doi.org/10.1111/jipb.70386",
+      "@type": "ScholarlyArticle",
+      "name": "Plant cis-regulatory grammar: decoding the multidimensional code of transcriptional regulation for programmable crop engineering",
+      "identifier": "https://doi.org/10.1111/jipb.70386",
+      "datePublished": "2026-09-08",
+      "isPartOf": { "@type": "Periodical", "name": "Journal of Integrative Plant Biology" },
+      "citation": { "@id": "https://doi.org/10.1038/s41597-024-04243-7" },
+      "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
+    },
+    {
+      "@type": "Report",
+      "name": "Inventory of PGR information not yet represented in EURISCO and unified strategy for the interfacing of different information systems with EURISCO (PRO-GRACE Deliverable D1.5)",
+      "url": "https://ec.europa.eu/research/participants/documents/downloadPublic?documentIds=080166e51b8cd8d0&appId=PPGMS",
+      "identifier": "Ref. Ares(2025)3160560",
+      "datePublished": "2025-04-17",
+      "funding": { "@type": "Grant", "name": "PRO-GRACE", "identifier": "101094738" },
+      "citation": { "@id": "https://doi.org/10.1038/s41597-024-04243-7" },
+      "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
     }
   ]
 }
