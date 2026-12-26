@@ -47,7 +47,12 @@ class Discoverable
   end
 
   def self.all
-    @@alldisoverables
+    @@alldiscoverables
+  end
+
+  # Forget every resource seen so far: force-refresh (VP.restart) starts from the index again.
+  def self.clear
+    @@alldiscoverables.clear
   end
 
   # One instance per source+resource for the life of the process (no duplicates in

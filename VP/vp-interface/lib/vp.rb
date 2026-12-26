@@ -59,6 +59,7 @@ class VP
       FileUtils.rm_f("./cache/#{hexaddress}.marsh") # clear existing cache
     end
 
+    Discoverable.clear # forget the resources seen so far, so all of them are read from the index again
     vp = VP.new(config: VPConfig.new) # refresh from index
 
     fdpsites = VPConfig::FDPSITES # new set of sites

@@ -28,13 +28,15 @@ tag now all aligned to this one number going forward.
   keeps one object per resource for the life of the process, and `create_or_retrieve` returned a known
   one unchanged. `/force-refresh` does not clear that store, so it did not help either: on 2026-12-26,
   after the five Lean-FDP bank catalogues were retitled and the index had re-read them, the live VP
-  (0.4.16) still showed six catalogues titled "Germplasm Bank Collections" after a force-refresh. A known
-  object is now refreshed from each new answer (title, type, icon, homepage).
+  (0.4.16) still showed six catalogues titled "Germplasm Bank Collections" after a force-refresh. Now
+  force-refresh empties the store (`Discoverable.clear`, called from `VP.restart`), and a known object is
+  also refreshed from each new answer (title, type, icon, homepage), so changes show without either.
+- `Discoverable.all` misspelled its class variable (`@@alldisoverables`) and would have raised if called.
 - docker-compose: VP 0.4.17.
 
 ### Credits
 - Mark Wilkinson spotted the uneven gaps on the live VP, and asked for the bank catalogues to be retitled,
-  which exposed the stale titles.
+  which exposed the stale titles; he pointed out that force-refresh should empty the resource store.
 
 ## [0.4.16] - 2026-12-26
 
