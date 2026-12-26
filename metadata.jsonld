@@ -134,6 +134,35 @@
     },
     { "@id": "https://ror.org/03n6nwv02", "@type": "Organization", "name": "Universidad Politécnica de Madrid" },
     { "@id": "https://ror.org/04mfzb702", "@type": "ResearchOrganization", "name": "Centre for Plant Biotechnology and Genomics (CBGP UPM-INIA/CSIC)" },
-    { "@id": "https://ror.org/003x0zc53", "@type": "GovernmentOrganization", "name": "Agencia Estatal de Investigación" }
+    { "@id": "https://ror.org/003x0zc53", "@type": "GovernmentOrganization", "name": "Agencia Estatal de Investigación" },
+    {
+      "@id": "https://doi.org/10.1017/S1479262126100562",
+      "@type": "ScholarlyArticle",
+      "name": "Development of a consolidated descriptor list to support in situ conservation of plant genetic resources",
+      "identifier": "https://doi.org/10.1017/S1479262126100562",
+      "datePublished": "2026",
+      "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "24", "isPartOf": { "@type": "Periodical", "name": "Plant Genetic Resources: Characterization and Utilization" } },
+      "pagination": "343-353",
+      "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
+    },
+    {
+      "@id": "https://doi.org/10.1038/s41477-025-02192-6",
+      "@type": "ScholarlyArticle",
+      "name": "High-performance living plant collections require a globally integrated data ecosystem to meet twenty-first-century challenges",
+      "identifier": "https://doi.org/10.1038/s41477-025-02192-6",
+      "datePublished": "2026",
+      "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "12", "isPartOf": { "@type": "Periodical", "name": "Nature Plants" } },
+      "pagination": "18-25",
+      "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
+    },
+    {
+      "@id": "https://doi.org/10.3389/fpls.2026.1888670",
+      "@type": "ScholarlyArticle",
+      "name": "FAIRness at all costs? Practical limitations in applying the FAIR principles to plant genetic resources data",
+      "identifier": "https://doi.org/10.3389/fpls.2026.1888670",
+      "datePublished": "2026",
+      "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "17", "isPartOf": { "@type": "Periodical", "name": "Frontiers in Plant Science" } },
+      "mentions": { "@id": "https://wilkinsonlab.github.io/FLAIR-GG/#project" }
+    }
   ]
 }
