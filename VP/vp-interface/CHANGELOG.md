@@ -20,6 +20,23 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.22] - 2026-12-27
+
+### Added
+- Signposting on service runs: every `POST /flair-gg-vp-server/execute-data-services` response (JSON API
+  and web form alike) names the run's nanopublications in an HTTP header,
+  `Link: <…/<key>.nq>; rel="describedby"; type="application/n-quads"`, exposed to browser clients
+  (`Access-Control-Expose-Headers: Link`) and absent when nothing was saved. The answer itself is
+  unchanged. Mark asked for it as "the FAIR way" to give metadata while the response stays pure,
+  and made it a rule for all his projects.
+- The `Link` header in the OpenAPI document (and `RSpec::OpenAPI.response_headers`, so a regeneration
+  keeps it); README section "Running services through the API, with provenance": discovery alone
+  records nothing, `execute-data-services` records everything, and where the provenance is.
+
+### Changed
+- `VP#execute_data_services_api` also returns the nanopubs' URL (a fourth value), like the form's
+  `execute_data_services`.
+
 ## [0.4.21] - 2026-12-27
 
 ### Changed

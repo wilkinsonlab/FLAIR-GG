@@ -252,6 +252,10 @@ class VP
     process_and_upload_output(results: results) # in serviceoutput_processors/general.rb
   end
 
+  # The JSON API's way of running services: the same calls, saved results and nanopubs as the web
+  # form ({#execute_data_services}).
+  # @return [Array] the LDP URL of the results (nil if not saved), the results keyed by endpoint, the
+  #   providers that failed, and the LDP URL of the nanopubs (nil if not saved)
   def execute_data_services_api(json:)
     # {uri: serviceuri,
     #  _request_body: {json: data},   # optional; triggers POST if present
@@ -280,8 +284,9 @@ class VP
       errors[ep] = source_failed(ep, e)
     end
     downloadlocation = save_results(results)
-    publish_service_nanopubs(location: downloadlocation, results: results, calls: calls, servicetype: json['uri'])
-    [downloadlocation, results, errors] # download location is the LDP server URL
+    nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
+                                        servicetype: json['uri'])
+    [downloadlocation, results, errors, nanopubs]
   end
 
   # Saves the nanopubs for a DataService execution as <key>.nq next to the

@@ -193,9 +193,10 @@ RSpec.describe VP do
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
       expect(vp).to receive(:publish_service_nanopubs)
         .with(hash_including(location: 'http://ldp.example.org/upload', servicetype: nil))
+        .and_return('http://ldp.example.org/upload.nq')
 
       expect(vp.execute_data_services_api(json: json)).to eq(
-        ['http://ldp.example.org/upload', { 'http://ep1' => 'the body' }, {}]
+        ['http://ldp.example.org/upload', { 'http://ep1' => 'the body' }, {}, 'http://ldp.example.org/upload.nq']
       )
     end
 
@@ -203,7 +204,7 @@ RSpec.describe VP do
       response = instance_double('RestClient::Response', code: 503, body: '{"error": "IEPNB is down"}')
       allow(Service).to receive(:execute_get).and_raise(RestClient::ExceptionWithResponse.new(response, 503))
       expect(vp.execute_data_services_api(json: { 'service_list' => ['http://ep1'] }))
-        .to eq([nil, {}, { 'http://ep1' => 'IEPNB is down' }])
+        .to eq([nil, {}, { 'http://ep1' => 'IEPNB is down' }, nil])
     end
   end
 

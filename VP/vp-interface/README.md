@@ -64,6 +64,43 @@ Writing internally keeps the LDP's write traffic, and its password, off the publ
 address then only needs to serve reads (GET). The Germplasm.NET MCP server (0.8.3 or later) has the same two
 settings and shares the folder: set both services alike.
 
+## Running services through the API, with provenance
+
+The VP is also an API; its OpenAPI document is at `/flair-gg-vp-server` (linked from the footer). The
+search routes (`keyword-search`, `ontology-search`, `retrieve-services`) only *find* services. What
+happens next decides whether the run is recorded:
+
+- **Call a found service's endpoint yourself:** the VP never sees the call. Nothing is saved and no
+  nanopublication is written.
+- **Ask the VP to run it** (`POST /flair-gg-vp-server/execute-data-services`): the VP makes the calls,
+  saves the answers in the LDP and writes nanopublications recording which providers were called, with
+  what, and what each answered. The web form does exactly this.
+
+```
+POST /flair-gg-vp-server/execute-data-services
+Content-Type: application/json
+
+{ "uri":           "<service type IRI>",
+  "service_list":  ["<endpoint>", ...],
+  "_request_body": { ... },          (optional: present = POST it to each endpoint; absent = GET)
+  "accept":        "text/csv" }      (optional: the Accept header sent to each endpoint)
+```
+
+A GET service's parameters go in the endpoint's query string (`…/disease_to_genes?disease=…`).
+The answer is `{location, jupyter, results, errors}`: `location` is the saved results, and `results` holds
+each provider's answer exactly as it came, keyed by endpoint.
+
+**Where the provenance is: the `Link` header.** The answer itself stays as it is; its metadata is
+signposted (https://signposting.org) in an HTTP header, which the web form's responses carry too:
+
+```
+Link: <https://ldp.linkeddata.systems/DAV/home/LDP/FLAIR/<key>.nq>; rel="describedby"; type="application/n-quads"
+```
+
+It is exposed to browser clients (`Access-Control-Expose-Headers: Link`), and absent when nothing could
+be saved (e.g. every provider failed). Any FAIR client that follows `describedby` finds the provenance
+without knowing the VP's file-naming convention.
+
 ## MCP tools: not here
 
 The VP contains no MCP code. The MCP tools (keyword_search, sparql_query, species_location,

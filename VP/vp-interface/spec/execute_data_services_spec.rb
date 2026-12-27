@@ -134,4 +134,47 @@ RSpec.describe 'POST /flair-gg-vp-server/execute-data-services', type: :request 
       expect(last_response.body).to include('is a nanopublication file')
     end
   end
+
+  describe 'Signposting: Link rel="describedby" to the nanopublications' do
+    let(:nq) { 'http://ldp.example.org/FLAIR/abc-123.nq' }
+    let(:link) { %(<#{nq}>; rel="describedby"; type="application/n-quads") }
+
+    it 'names them in the JSON API answer, readable by browser clients too' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services_api)
+        .and_return(['http://ldp.example.org/FLAIR/abc-123', { 'http://ep' => 'a,b' }, {}, nq])
+
+      post '/flair-gg-vp-server/execute-data-services', { uri: 'http://x/op', service_list: ['http://ep'] }.to_json,
+           { 'CONTENT_TYPE' => 'application/json' }
+
+      expect(last_response.headers['Link']).to eq(link)
+      expect(last_response.headers['Access-Control-Expose-Headers']).to eq('Link')
+      expect(JSON.parse(last_response.body).keys).to eq(%w[location jupyter results errors]) # payload unchanged
+    end
+
+    it 'names them for the HTML form too, on the page and as JSON' do
+      %w[text/html application/json].each do |accept|
+        vp = stub_vp(execute_data_services: ['http://ldp.example.org/FLAIR/abc-123', {}, nq, {}])
+        stub_label_helpers(vp)
+
+        post '/flair-gg-vp-server/execute-data-services', { servicelabel: 'My Cool Service' },
+             { 'HTTP_ACCEPT' => accept }
+
+        expect(last_response.headers['Link']).to eq(link), accept
+      end
+    end
+
+    it 'sends no Link when nothing was saved, rather than pointing at nothing' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services_api).and_return([nil, {}, { 'http://down' => 'down' }, nil])
+
+      post '/flair-gg-vp-server/execute-data-services', { uri: 'http://x/op', service_list: ['http://down'] }.to_json,
+           { 'CONTENT_TYPE' => 'application/json' }
+
+      expect(last_response.headers).not_to include('Link')
+      expect(last_response.headers).not_to include('Access-Control-Expose-Headers')
+    end
+  end
 end

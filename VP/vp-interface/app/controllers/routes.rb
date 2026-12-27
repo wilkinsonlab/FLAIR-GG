@@ -42,6 +42,19 @@ class VPRoutes < Sinatra::Base
         halt json_body.to_json
       end
     end
+
+    # Signposting (https://signposting.org): points from a service run's response to the
+    # nanopublications that record it, as an HTTP Link header with rel="describedby". Exposed to
+    # browsers too (CORS), so a page calling the API can read it. Nothing, when they weren't saved.
+    #
+    # @param nanopubs [String, nil] the LDP URL of the run's nanopubs (<key>.nq)
+    # @return [void]
+    def describedby(nanopubs)
+      return unless nanopubs
+
+      response.headers['Link'] = %(<#{nanopubs}>; rel="describedby"; type="application/n-quads")
+      response.headers['Access-Control-Expose-Headers'] = 'Link'
+    end
   end
 
   # @!group Filters and CORS
@@ -285,7 +298,8 @@ class VPRoutes < Sinatra::Base
   #   {
   #     "location": "<LDP server URL where aggregated results were uploaded>",
   #     "jupyter":  "<JupyterHub analytics notebook URL>",
-  #     "results":  { "<endpoint_url>": "<response body>", ... }
+  #     "results":  { "<endpoint_url>": "<response body>", ... },
+  #     "errors":   { "<endpoint_url>": "<what went wrong>", ... }
   #   }
   #
   # ---
@@ -313,7 +327,11 @@ class VPRoutes < Sinatra::Base
   # In both modes, responses from all endpoints are aggregated and uploaded to the
   # project LDP server via +process_and_upload_output+ (see
   # +lib/serviceoutput_processers/general.rb+).  The returned +location+ is the
-  # URL of that uploaded resource.
+  # URL of that uploaded resource.  Its nanopublications (which providers were
+  # called, with what, and what each answered) are saved next to it as
+  # +<location>.nq+, and every response names them in an HTTP header:
+  #   Link: <<location>.nq>; rel="describedby"; type="application/n-quads"
+  # (absent when nothing could be saved).
   #
   # @param content_type [String] +application/json+ selects Mode 1; anything else selects Mode 2
   # @return [String, HTML] Mode 1 always responds with JSON; Mode 2 content-negotiates
@@ -329,12 +347,14 @@ class VPRoutes < Sinatra::Base
       serviceuri = j['uri'] ? j['uri'].gsub(%r{.*[/\#](\S+)}, '\1') : 'unknown'
       servicelabel = VP.current_vp.build_service_label(serviceuri)
       analytics = VP.current_vp.notebook_url(servicelabel)
-      location, results, errors = VP.current_vp.execute_data_services_api(json: j)
+      location, results, errors, nanopubs = VP.current_vp.execute_data_services_api(json: j)
+      describedby(nanopubs)
       content_type :json
       { 'location' => location, 'jupyter' => analytics, 'results' => results, 'errors' => errors }.to_json
     else
       @servicelabel = VP.current_vp.build_service_label(params['servicelabel'])
       @location, @results, @nanopubs, @errors = VP.current_vp.execute_data_services(params: params)
+      describedby(@nanopubs)
       respond_with(html_view: :execution_results_layout,
                    json_body: { 'location' => @location, 'jupyter' => @servicelabel })
     end

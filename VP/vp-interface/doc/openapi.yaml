@@ -2412,6 +2412,15 @@ paths:
       responses:
         '200':
           description: renders execution_results_layout for HTML requests
+          headers:
+            Link:
+              description: 'Signposting: the nanopublications recording this run (which providers
+                were called, with what, and what each answered), saved next to the results.
+                Absent when nothing could be saved.'
+              schema:
+                type: string
+              example: '<https://ldp.linkeddata.systems/DAV/home/LDP/FLAIR/abc-123.nq>; rel="describedby";
+                type="application/n-quads"'
           content:
             application/json:
               schema:

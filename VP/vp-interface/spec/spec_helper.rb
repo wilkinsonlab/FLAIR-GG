@@ -43,6 +43,7 @@ require 'rspec/openapi'
 RSpec::OpenAPI.title = 'FLAIR-GG Virtual Platform Server'
 RSpec::OpenAPI.info = { description: 'Interact with the FAIR Data Point Network via an API' }
 RSpec::OpenAPI.path = 'doc/openapi.yaml'
+RSpec::OpenAPI.response_headers = %w[Link] # Signposting: execute-data-services names its nanopubs
 
 set :environment, :test
 set :run, false
