@@ -26,7 +26,7 @@ branding/
 | `VPTAGLINE` | a line of text under the logo | none |
 | `VPFOOTER_HTML` | the footer file (compose sets `/branding/footer.html`) | FLAIR-GG's footer |
 | `VPASSETS_DIR` | the images folder (compose sets `/branding/assets`) | none |
-| `VPNOTEBOOK_URL` | the analytics-notebook link shown with a results key; `{service}` becomes the service label. Set it empty (`VPNOTEBOOK_URL=`) to show no notebook link | the FLAIR-GG-Analytics notebooks |
+| `VPNOTEBOOK_URL` | the analytics-notebook link shown with a results key; `{service}` becomes the service label. Set it empty (`- VPNOTEBOOK_URL=` in the compose file's `environment:`) to offer the results as a download only | the FLAIR-GG-Analytics notebooks |
 | `HOMEPAGE`, `ACKNOWLEDGEMENT` | used only by the default FLAIR-GG footer | FLAIR-GG's |
 
 Example `.env` lines:

@@ -29,8 +29,10 @@ services:
       - VPTAGLINE=${VPTAGLINE:-}
       - VPFOOTER_HTML=/branding/footer.html     # a missing or empty file gives the default footer
       - VPASSETS_DIR=/branding/assets           # served at /flair-gg-vp-server/assets/<file>
-      # VPNOTEBOOK_URL= (set but empty) in .env hides the analytics-notebook link; unset keeps this default
-      - VPNOTEBOOK_URL=${VPNOTEBOOK_URL-https://wilkinsonlab.github.io/FLAIR-GG-Analytics/lab/index.html?path=FLAIR-GG%2F{service}.ipynb}
+      # Analytics notebooks: unset = the FLAIR-GG-Analytics notebooks. A deployment with no notebooks adds
+      #   - VPNOTEBOOK_URL=
+      # here (literally empty), so results are offered as a download only. Not via ${...} with a default:
+      # docker-compose v1 cuts such a default at the first "}" (the one in {service}).
 #      - RUBYOPT=-W0 -KU -E utf-8:utf-8
     depends_on:
       - swagger
