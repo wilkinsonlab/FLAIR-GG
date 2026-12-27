@@ -43,8 +43,8 @@ things noticed along the way, so they don't get lost. Newest decisions first wit
 - **Trivy scan of the final released images (Mark, 2026-12-25).** During development, releases follow
   each other within hours, so we skip Trivy on them ("we just don't need to do it on images that last only
   an hour"). Once a version settles, scan the final released image of each: the VP
-  (`markw/flair-gg-vp-server`, now 0.4.12), the Germplasm.NET MCP (`markw/germplasm-net-mcp`, now 0.2.4)
-  and the Lean FDP Index; patch what has a fix. Known at 0.4.11: sinatra 2.2.4 and rack-protection need
+  (`markw/flair-gg-vp-server`, 0.4.17 live on 2026-12-27), the Germplasm.NET MCP
+  (`markw/germplasm-net-mcp`, 0.8.2 live) and the Lean FDP Index; patch what has a fix. Known at 0.4.11: sinatra 2.2.4 and rack-protection need
   Sinatra 4.
 - **Homepage redesign: the data-service drop-down will not scale (Mark, 2026-12-24).** Mark and Alberto
   plan to redesign the VP homepage completely; this is one thing it must solve. The sidebar's "Data
@@ -59,14 +59,13 @@ things noticed along the way, so they don't get lost. Newest decisions first wit
   - **Group or filter the types.** The types now have a hierarchy in the FLAIR-GG Application Ontology
     (e.g. `Geographic`, `Lookup`, `MCP_tool`, each a child of an EDAM operation), so the menu could be a
     tree or a set of categories, or a search box, instead of one flat list.
-  - **Labels.** The menu shows a label fetched from the ontology. While
-    `https://w3id.org/flair-gg-app/...` returns 404 (fixed by perma-id/w3id.org PR #7658, not merged yet),
-    the FLAIR-GG types show their bare local names (`MCP_species_location`, `IUCN_categorization`).
-  - **Services the VP can list but not usefully call.** The MCP tools' OpenAPI documents describe one
-    JSON-RPC POST. The VP finds and verifies them, but offers only a raw JSON body box (checked 2026-12-24,
-    `retrieve-services` for `MCP_species_location`). Nothing breaks, but it is no use to a person. The
-    redesign should decide whether such services appear on the homepage at all, or whether the VP learns
-    MCP (`flair:mcpToolName` on each record gives the tool name).
+  - **Labels.** The menu shows a label fetched from the ontology. `https://w3id.org/flair-gg-app/...`
+    resolves since perma-id/w3id.org PR #7658 was merged (2026-12-25), yet on 2026-12-26 the menu still
+    showed the FLAIR-GG types by their local names (`Map_page`, `MCP_elc_map`), not their `rdfs:label`s.
+  - ~~**Services the VP can list but not usefully call.**~~ Settled 2026-12-24/25: every Germplasm.NET tool
+    is also a plain GET service at its own address (MCP 0.2.1-0.2.3), so the VP (0.4.11-0.4.12) builds one
+    pre-filled form field per argument; the map pages joined as `Map_page` (MCP 0.8.0). The menu now has 12
+    Germplasm.NET entries, which is what makes grouping urgent.
 
 - **Shallot vs Severance (known hard problem, deferred).** Shallot (a GRLC fork) assumes a *public* database.
   Sextans deliberately locks anonymous SPARQL reads, so new Sextans nodes need Severance instead, whose
