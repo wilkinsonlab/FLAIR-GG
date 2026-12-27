@@ -9,7 +9,9 @@ that folder instead of the web, then runs the VP's discovery queries over what t
 Nothing is sent to the real index. Endpoint liveness checks do go to the bank's real API and SPARQL endpoint.
 
 Needs rdflib, requests and pyyaml, and a Lean-FDP-Index checkout: LEAN_FDP_INDEX_SRC
-(default ~/CODE/Lean-FDP-Index/src). FAIR Champion QC, if the real index runs it, is not simulated.
+(default ~/CODE/Lean-FDP-Index/src). If the FDP's IRIs are a w3id that redirects to the site's fdp/
+folder (SIMPATHIC: https://w3id.org/simpathic/fdp/), set BASE_IRI to it; IRIs under it are then read
+from the built site too, and the FDP is ingested at its w3id IRI. FAIR Champion QC, if the real index runs it, is not simulated.
 """
 import os
 import pathlib
@@ -22,10 +24,13 @@ from lean_fdp_index import failure_log, fetch, ingest, registry  # noqa: E402
 if len(sys.argv) != 3:
     sys.exit(__doc__)
 SITE_URL, SITE_DIR = sys.argv[1].rstrip("/") + "/", pathlib.Path(sys.argv[2])
+BASE_IRI = os.environ.get("BASE_IRI")  # a w3id redirecting to SITE_URL + "fdp/"
 
 
 def local_fetch(url, timeout=15):
     url = url.split("#")[0]
+    if BASE_IRI and url.startswith(BASE_IRI):
+        url = SITE_URL + "fdp/" + url[len(BASE_IRI):]
     path = SITE_DIR / url[len(SITE_URL):] if url.startswith(SITE_URL) else None
     if not path or not path.is_file():
         raise fetch.FetchError(f"not in the built site: {url}")
@@ -50,7 +55,7 @@ class Store:
 
 
 store = Store()
-index_file = SITE_URL + "fdp/index/catalog.ttl"
+index_file = (BASE_IRI or SITE_URL + "fdp/") + "index/catalog.ttl"
 result = ingest.ingest(index_file + "#fdp", index_file, store)
 print("Index entries:")
 for uri, (verdict, rtype, title, warnings) in sorted(entries.items()):

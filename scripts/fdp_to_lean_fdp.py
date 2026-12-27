@@ -89,7 +89,9 @@ def main():
 
     root_old = URIRef(old_root)
     catalogs = sorted(src.objects(root_old, FDPO.metadataCatalog))
-    assert len(catalogs) == 1, f"expected one catalog, found {catalogs}"
+    empty = [c for c in catalogs if not list(src.objects(c, DCAT.dataset))]
+    catalogs = [c for c in catalogs if c not in empty]  # an empty catalog is not carried over (SIMPATHIC had two)
+    assert len(catalogs) == 1, f"expected one non-empty catalog, found {catalogs}"
     cat_old = catalogs[0]
     datasets = sorted(src.objects(cat_old, DCAT.dataset))
     dists = sorted(d for ds in datasets for d in src.objects(ds, DCAT.distribution))
@@ -105,8 +107,13 @@ def main():
     new = {root_old: root_new, cat_old: this.catalog}
     for i, d in enumerate(datasets):
         new[d] = this["dataset" if len(datasets) == 1 else f"dataset-{i + 1}"]
+    def is_download(d):  # a file to download (SIMPATHIC's cell lines), not the banks' SPARQL distribution
+        return src.value(d, DCAT.downloadURL) is not None and not any(
+            src.value(s, DCTERMS.type) == EDAM.format_3790 for s in src.objects(d, DCAT.accessService))
     for i, d in enumerate(dists):
-        new[d] = this["distribution-sparql" if len(dists) == 1 else f"distribution-{i + 1}"]
+        kind = "download" if is_download(d) else "sparql"
+        new[d] = this[f"distribution-{kind}" if sum(is_download(x) == is_download(d) for x in dists) == 1
+                      else f"distribution-{i + 1}"]
     for s in services:
         new[s] = this[SERVICE_SLUG.get(src.value(s, DCTERMS.type)) or "service-" + slug(src.value(s, DCTERMS.title))]
     # Hash nodes the reference implementation hangs off each resource (#publisher, #accessRights). A resource
@@ -203,6 +210,18 @@ def main():
     # The distribution: the template's access method, accessURL and "How to get it" recipe.
     for d_old in dists:
         d = new[d_old]
+        if is_download(d_old):
+            url, media = src.value(d_old, DCAT.downloadURL), src.value(d_old, DCAT.mediaType)
+            rdf = str(media).rsplit("/", 2)[-2:] in (["text", "turtle"], ["application", "n-triples"],
+                                                     ["application", "n-quads"], ["application", "rdf+xml"],
+                                                     ["application", "ld+json"])
+            cat.set((d, DCTERMS.type, URIRef(base + "vocab/access-methods.ttl#" + ("rdf-dump" if rdf else "bulk-download"))))
+            cat.set((d, DCAT.accessURL, url))
+            old_desc = cat.value(d, DCTERMS.description)
+            fmt = str(media).split("media-types/")[-1] if media else "file"
+            recipe = f"How to get it: download {url} ({fmt})."
+            cat.set((d, DCTERMS.description, Literal(f"{recipe} {old_desc}" if old_desc else recipe)))
+            continue
         sparql = [s for s in src.objects(d_old, DCAT.accessService) if src.value(s, DCTERMS.type) == EDAM.format_3790]
         endpoint = src.value(sparql[0], DCAT.endpointURL) if sparql else None
         cat.set((d, DCTERMS.type, URIRef(base + "vocab/access-methods.ttl#sparql-endpoint")))
@@ -221,7 +240,7 @@ def main():
             cat.add((n, DCTERMS.identifier, Literal(i)))
     cat.add((URIRef(doc), FOAF.primaryTopic, this.catalog))
 
-    header = f"# Migrated on {date.today().isoformat()} from the bank's reference-implementation FDP at {old_root}\n" \
+    header = f"# Migrated on {date.today().isoformat()} from the reference-implementation FDP at {old_root}\n" \
              f"# by FLAIR-GG/scripts/fdp_to_lean_fdp.py.\n\n"
     for folder, g in (("index", index), ("catalogs", cat)):
         (target / "fdp" / folder).mkdir(parents=True, exist_ok=True)
