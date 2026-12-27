@@ -20,6 +20,21 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.19] - 2026-12-27
+
+### Added
+- `VPWORDCLOUD_SERVICES`: set to `false` to build the word cloud without DataServices' themes and
+  keywords. SIMPATHIC's 18 SKG query services now list every entity they answer for as `dcat:theme` and
+  `dcat:keyword` (up to 5,714 each), so keyword and URI search on the home page can tell the services
+  apart; in the word cloud those lists would drown everything else. Default unchanged (included).
+  Mark Wilkinson chose this design: every input entity on its service, with the word cloud protected.
+- `VPLOGO_WIDTH`: the logo's width in pixels (default 400, as before). Asked for by Mark Wilkinson, after
+  a smaller logo file still drew at 400 pixels.
+
+### Fixed
+- A `.webp` file in the branding assets folder was served as `application/octet-stream`; it is now
+  `image/webp`.
+
 ## [0.4.18] - 2026-12-27
 
 ### Added

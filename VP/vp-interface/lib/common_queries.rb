@@ -239,6 +239,11 @@ DISCOVERY
     sparql.query(vpd)
   end
 
+  # Leaves DataServices out of the word cloud's queries when the deployment asks (VPWORDCLOUD_SERVICES).
+  def wordcloud_services_filter
+    Branding.wordcloud_services? ? '' : 'FILTER NOT EXISTS { ?s a dcat:DataService }'
+  end
+
   def verbose_annotations_query(endpoint:)
     # TODO: This does not respect vpdiscoverable...
     sparql = VP.sparql_client(endpoint: endpoint)
@@ -248,6 +253,7 @@ DISCOVERY
       SELECT DISTINCT ?annot WHERE
       { VALUES ?annotation { dcat:theme dcat:themeTaxonomy }
         ?s  ?annotation ?annot .
+        #{wordcloud_services_filter}
         }"
     sparql.query(vpd)
   end
@@ -259,6 +265,7 @@ DISCOVERY
       select DISTINCT ?kw WHERE
       { VALUES ?searchfields { dc:keyword dcat:keyword }
       ?s ?searchfields ?kw .
+      #{wordcloud_services_filter}
       }"
     sparql.query(vpd)
   end

@@ -1,6 +1,6 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.4.18
+    image: markw/flair-gg-vp-server:0.4.19
     restart: unless-stopped
     hostname: "flairgg"
     ports:
@@ -26,9 +26,11 @@ services:
       - VPLOGO=${VPLOGO:-}
       - VPLOGO_LINK=${VPLOGO_LINK:-}
       - VPLOGO_ALT=${VPLOGO_ALT:-}
+      - VPLOGO_WIDTH=${VPLOGO_WIDTH:-}
       - VPTAGLINE=${VPTAGLINE:-}
       - VPFOOTER_HTML=/branding/footer.html     # a missing or empty file gives the default footer
       - VPASSETS_DIR=/branding/assets           # served at /flair-gg-vp-server/assets/<file>
+      - VPWORDCLOUD_SERVICES=${VPWORDCLOUD_SERVICES:-}
       # Analytics notebooks: unset = the FLAIR-GG-Analytics notebooks. A deployment with no notebooks adds
       #   - VPNOTEBOOK_URL=
       # here (literally empty), so results are offered as a download only. Not via ${...} with a default:

@@ -17,6 +17,7 @@ require 'fileutils'
 class VPRoutes < Sinatra::Base
   set :server_settings, timeout: 180
   set :public_folder, 'public'
+  mime_type :webp, 'image/webp' # not in Rack's list: a .webp logo was served as application/octet-stream
   set :views, 'app/views'
   enable :logging
 

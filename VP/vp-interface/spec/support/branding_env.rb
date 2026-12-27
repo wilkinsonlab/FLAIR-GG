@@ -1,6 +1,7 @@
 # frozen_string_literal: false
 
-BRANDING_VARS = %w[VPTITLE VPLOGO VPLOGO_LINK VPLOGO_ALT VPTAGLINE VPFOOTER_HTML VPASSETS_DIR VPNOTEBOOK_URL].freeze
+BRANDING_VARS = %w[VPTITLE VPLOGO VPLOGO_LINK VPLOGO_ALT VPLOGO_WIDTH VPTAGLINE VPFOOTER_HTML VPASSETS_DIR
+                   VPNOTEBOOK_URL VPWORDCLOUD_SERVICES].freeze
 
 # Sets branding environment variables for one example and puts the old values back afterwards.
 module BrandingEnv

@@ -1,5 +1,5 @@
       <div class="vp-logo">
-        <a href="<%= ERB::Util.html_escape(Branding.logo_link) %>"><img src="<%= ERB::Util.html_escape(Branding.logo_url) %>" alt="<%= ERB::Util.html_escape(Branding.logo_alt) %>" width="400px"/></a>
+        <a href="<%= ERB::Util.html_escape(Branding.logo_link) %>"><img src="<%= ERB::Util.html_escape(Branding.logo_url) %>" alt="<%= ERB::Util.html_escape(Branding.logo_alt) %>" width="<%= Branding.logo_width %>"/></a>
         <% if Branding.tagline %>
         <div class="vp-tagline"><%= ERB::Util.html_escape(Branding.tagline) %></div>
         <% end %>

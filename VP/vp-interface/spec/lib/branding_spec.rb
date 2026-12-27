@@ -95,4 +95,24 @@ RSpec.describe Branding do
       with_branding({}) { expect(described_class.asset_path('EU.png')).to be_nil }
     end
   end
+
+  describe '.logo_width' do
+    it 'is 400 by default, the deployment value when it is whole pixels, and 400 for anything else' do
+      with_branding({}) { expect(described_class.logo_width).to eq('400') }
+      with_branding('VPLOGO_WIDTH' => '200') { expect(described_class.logo_width).to eq('200') }
+      ['200px', '0', '-5', '20000', '50%', '200" onload="x'].each do |bad|
+        with_branding('VPLOGO_WIDTH' => bad) { expect(described_class.logo_width).to eq('400'), bad }
+      end
+    end
+  end
+
+  describe '.wordcloud_services?' do
+    it 'includes DataServices by default and leaves them out when switched off' do
+      with_branding({}) { expect(described_class.wordcloud_services?).to be true }
+      with_branding('VPWORDCLOUD_SERVICES' => 'true') { expect(described_class.wordcloud_services?).to be true }
+      %w[false FALSE no 0 off].each do |off|
+        with_branding('VPWORDCLOUD_SERVICES' => off) { expect(described_class.wordcloud_services?).to be(false), off }
+      end
+    end
+  end
 end

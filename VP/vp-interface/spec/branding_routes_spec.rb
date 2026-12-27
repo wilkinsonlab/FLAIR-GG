@@ -49,6 +49,13 @@ RSpec.describe 'Per-deployment branding in the pages', type: :request do
     end
   end
 
+  it 'draws the logo 400 pixels wide by default, or at VPLOGO_WIDTH' do
+    with_branding({}) { expect(resources_page).to include('alt="FLAIR-GG Virtual Platform" width="400"/>') }
+    with_branding('VPLOGO_WIDTH' => '200') do
+      expect(resources_page).to include('alt="FLAIR-GG Virtual Platform" width="200"/>')
+    end
+  end
+
   it 'uses the title on the word-cloud page' do
     allow(Wordcloud).to receive(:new).and_return(instance_double(Wordcloud, count_words: { 'seed' => 3 }))
     stub_vp
@@ -104,6 +111,18 @@ RSpec.describe 'Per-deployment branding in the pages', type: :request do
           expect(last_response.status).to eq(200)
           expect(last_response.content_type).to include('image/png')
           expect(last_response.body.b).to eq("\x89PNG fake".b)
+        end
+      end
+    end
+
+    it 'serves a .webp logo as image/webp' do
+      Dir.mktmpdir do |dir|
+        File.binwrite(File.join(dir, 'logo.webp'), 'RIFF fake')
+        stub_vp
+        with_branding('VPASSETS_DIR' => dir) do
+          get '/flair-gg-vp-server/assets/logo.webp'
+          expect(last_response.status).to eq(200)
+          expect(last_response.content_type).to include('image/webp')
         end
       end
     end

@@ -23,10 +23,12 @@ branding/
 | `VPLOGO` | logo image: a full URL, or `/flair-gg-vp-server/assets/<file>` | the FLAIR-GG logo |
 | `VPLOGO_LINK` | where the logo links to | the VP's resources page |
 | `VPLOGO_ALT` | the logo's alt text | `VPTITLE` |
+| `VPLOGO_WIDTH` | the logo's width in pixels (whole number, 1-9999) | `400` |
 | `VPTAGLINE` | a line of text under the logo | none |
 | `VPFOOTER_HTML` | the footer file (compose sets `/branding/footer.html`) | FLAIR-GG's footer |
 | `VPASSETS_DIR` | the images folder (compose sets `/branding/assets`) | none |
 | `VPNOTEBOOK_URL` | the analytics-notebook link shown with a results key; `{service}` becomes the service label. Set it empty (`- VPNOTEBOOK_URL=` in the compose file's `environment:`) to offer the results as a download only | the FLAIR-GG-Analytics notebooks |
+| `VPWORDCLOUD_SERVICES` | `false` builds the word cloud without the DataServices' themes and keywords: for a network whose services each list thousands of entities (SIMPATHIC's SKG query services), which would otherwise drown the cloud. Keyword and URI search still find the services | include them |
 | `HOMEPAGE`, `ACKNOWLEDGEMENT` | used only by the default FLAIR-GG footer | FLAIR-GG's |
 
 Example `.env` lines:
@@ -37,6 +39,8 @@ VPLOGO=/flair-gg-vp-server/assets/simpathic-logo.webp
 VPLOGO_LINK=https://simpathic.eu
 VPLOGO_ALT=SIMPATHIC
 VPTAGLINE=Drug repurposing in rare diseases
+VPLOGO_WIDTH=200
+VPWORDCLOUD_SERVICES=false
 ```
 
 `footer.html` is your own trusted HTML and is inserted as it is; the other settings are escaped. The

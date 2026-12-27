@@ -1,6 +1,7 @@
 # frozen_string_literal: false
 
 require_relative '../spec_helper'
+require_relative '../support/branding_env'
 
 # Regression tests for a SPARQL injection vulnerability: keyword/uri/termuri
 # used to be interpolated straight into query strings with no escaping,
@@ -60,6 +61,35 @@ RSpec.describe 'VP query-building SPARQL escaping' do
       expect(captured_query).to include(
         'FILTER(CONTAINS(LCASE(str(?kw)), LCASE("\\") } UNION { ?s ?p ?o } FILTER(true")))'
       )
+    end
+  end
+
+  describe 'the word-cloud queries' do
+    include BrandingEnv
+
+    def captured_queries
+      captured = []
+      fake_client = instance_double(SPARQL::Client)
+      allow(fake_client).to receive(:query) { |q| captured << q }
+      allow(VP).to receive(:sparql_client).and_return(fake_client)
+      vp = VP.current_vp
+      vp.verbose_annotations_query(endpoint: 'http://fdpindex.test/search/sparql')
+      vp.keyword_annotations_query(endpoint: 'http://fdpindex.test/search/sparql')
+      captured
+    end
+
+    it "include DataServices' themes and keywords by default" do
+      with_branding({}) do
+        captured_queries.each { |q| expect(q).not_to include('dcat:DataService') }
+      end
+    end
+
+    it 'leave DataServices out when VPWORDCLOUD_SERVICES is false' do
+      with_branding('VPWORDCLOUD_SERVICES' => 'false') do
+        queries = captured_queries
+        expect(queries.size).to eq(2)
+        queries.each { |q| expect(q).to include('FILTER NOT EXISTS { ?s a dcat:DataService }') }
+      end
     end
   end
 

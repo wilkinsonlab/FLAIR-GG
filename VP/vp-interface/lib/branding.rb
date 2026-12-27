@@ -12,11 +12,15 @@ require 'erb'
 #   VPLOGO          logo image URL: absolute, or /flair-gg-vp-server/assets/<file> from VPASSETS_DIR
 #   VPLOGO_LINK     where the logo links to (default: the VP's resources page)
 #   VPLOGO_ALT      the logo's alt text (default: VPTITLE)
+#   VPLOGO_WIDTH    the logo's width in pixels (default: 400)
 #   VPTAGLINE       a line of text under the logo (default: none)
 #   VPFOOTER_HTML   path, inside the container, to an HTML file that replaces the whole footer
 #   VPASSETS_DIR    path, inside the container, to a folder served at /flair-gg-vp-server/assets/
 #   VPNOTEBOOK_URL  the analytics notebook link shown with a results key; {service} is replaced by
 #                   the service label. Set it to an empty value to show no notebook link at all.
+#   VPWORDCLOUD_SERVICES  false/no/0: build the word cloud without DataServices' themes and keywords
+#                   (for a network whose services list thousands of entities each, e.g. SIMPATHIC's
+#                   SKG query services; default: include them, as before)
 #   HOMEPAGE, ACKNOWLEDGEMENT  used by the default (FLAIR-GG) footer only
 module Branding
   DEFAULT_TITLE = 'FLAIR-GG Virtual Platform'
@@ -37,6 +41,17 @@ module Branding
   def logo_link = setting('VPLOGO_LINK') || DEFAULT_LOGO_LINK
   def logo_alt = setting('VPLOGO_ALT') || title
   def tagline = setting('VPTAGLINE')
+
+  # Whole pixels only, as an <img width> attribute takes; anything else gives the default. An attribute
+  # (not a style) on purpose: a deployment's own CSS can still override it.
+  def logo_width
+    width = setting('VPLOGO_WIDTH')
+    width&.match?(/\A[1-9]\d{0,3}\z/) ? width : '400'
+  end
+
+  def wordcloud_services?
+    !%w[false no 0 off].include?(setting('VPWORDCLOUD_SERVICES').to_s.downcase)
+  end
 
   # The deployment's footer HTML (trusted: the operator's own file), or nil for the default footer.
   # A missing, unreadable or empty file falls back to the default rather than breaking every page.
