@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: FLAIR-GG Virtual Platform Server
   version: 1.0.0
-  description: Enables discovery of Germplasm resources across the FAIR network
+  description: Interact with the FAIR Data Point Network via an API
 servers: []
 paths:
   "/":
@@ -1550,8 +1550,7 @@ paths:
                 info:
                   title: FLAIR-GG Virtual Platform Server
                   version: 1.0.0
-                  description: Enables discovery of Germplasm resources across the
-                    FAIR network
+                  description: Interact with the FAIR Data Point Network via an API
                 servers: []
                 paths:
                   "/":

@@ -41,7 +41,7 @@ require 'rspec/openapi'
 # from what the routes actually do; this can't drift; if it's wrong, the
 # spec it was generated from is failing.
 RSpec::OpenAPI.title = 'FLAIR-GG Virtual Platform Server'
-RSpec::OpenAPI.info = { description: 'Enables discovery of Germplasm resources across the FAIR network' }
+RSpec::OpenAPI.info = { description: 'Interact with the FAIR Data Point Network via an API' }
 RSpec::OpenAPI.path = 'doc/openapi.yaml'
 
 set :environment, :test

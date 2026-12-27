@@ -20,6 +20,15 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-27
+
+### Changed
+- The OpenAPI document's description (served at `/flair-gg-vp-server`) no longer says the VP is
+  about germplasm: it now reads "Interact with the FAIR Data Point Network via an API", so it fits
+  any deployment (e.g. SIMPATHIC's). Mark spotted the FLAIR-specific wording when linking the API
+  from the SIMPATHIC footer and gave the new text. Changed in `spec/spec_helper.rb` (its source)
+  and in `doc/openapi.yaml` by hand, as a regeneration would bring back the hand-removed MCP entries.
+
 ## [0.4.20] - 2026-12-27
 
 ### Added
