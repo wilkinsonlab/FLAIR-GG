@@ -20,6 +20,24 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.20] - 2026-12-27
+
+### Added
+- **`LDP_PUBLIC_URL`: write to the LDP over an internal address, hand out the public one.** `LDP_HOST`
+  was both where the VP writes results and nanopubs and the start of every URL it hands out: the results
+  page's link, and the results IRI in the nanopubs. An internal `LDP_HOST` (e.g. `http://ldp:8890`) would
+  have made those links and IRIs unopenable outside the server. Now the VP writes to `LDP_HOST`, and every
+  URL starts with `LDP_PUBLIC_URL` (default `LDP_HOST`: nothing changes until it is set); an internal
+  `Location` header is rewritten too. `docker-compose.yml` passes it to the VP and the MCP server (0.8.3,
+  which has the same split). README: new section "Where results are saved: the LDP". Found when Mark
+  Wilkinson pointed the FLAIR-GG deployment's `LDP_HOST` at the internal LDP; the split also lets the
+  SIMPATHIC VP use its own LDP.
+
+### Changed
+- The results upload (`process_and_upload_output`) now goes through `Provenance::LdpStore`, like the
+  nanopubs, instead of its own copy of the PUT. If the LDP sends no `Location` header, the VP now uses the
+  URL it wrote to instead of losing the results' address.
+
 ## [0.4.19] - 2026-12-27
 
 ### Added

@@ -16,6 +16,10 @@ class VPConfig
   LDP_HOST = ENV['LDP_HOST'].freeze
   LDP_USERNAME = ENV['LDP_USERNAME'].freeze
   LDP_PASSWORD = ENV['LDP_PASSWORD'].freeze
+  # The LDP's public address: what links to saved files and the IRIs in nanopubs start with. Set it when
+  # LDP_HOST is an address only this server can reach (e.g. http://ldp:8890, the compose service).
+  # Unset or blank: LDP_HOST, as before.
+  LDP_PUBLIC_URL = (ENV['LDP_PUBLIC_URL'].to_s.strip.empty? ? LDP_HOST : ENV['LDP_PUBLIC_URL'].strip).freeze
 
   FDPSITES = []
   HOMEPAGE = ENV['HOMEPAGE'] || 'https://wilkinsonlab.github.io/FLAIR-GG/'

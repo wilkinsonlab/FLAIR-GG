@@ -48,6 +48,22 @@ footer is read on every page, so an edit shows without a restart; the other sett
 `docker compose up -d`. A missing or empty `footer.html` gives the default footer. Asset names must be
 plain file names (letters, digits, `.`, `_`, `-`; no paths, no dot-files).
 
+## Where results are saved: the LDP
+
+When someone runs services, the VP saves the answers in a Linked Data Platform folder (Virtuoso WebDAV,
+`/DAV/home/LDP/FLAIR/<key>`), with their nanopublications next to them (`<key>.nq`). The results page
+links the file, and the nanopubs name it by its URL, so that URL must work for everyone, for ever.
+
+| Setting | What it does |
+|---|---|
+| `LDP_HOST` | Where the VP writes: the LDP's public address, or one only this server can reach, such as `http://ldp:8890` (the `ldp` service in `docker-compose.yml`). |
+| `LDP_PUBLIC_URL` | The LDP's public address, e.g. `https://ldp.linkeddata.systems`. Every link and nanopub IRI starts with it. Unset: `LDP_HOST`. **Set it whenever `LDP_HOST` is internal.** |
+| `LDP_USERNAME`, `LDP_PASSWORD` | An account that may write to the folder. |
+
+Writing internally keeps the LDP's write traffic, and its password, off the public address; the public
+address then only needs to serve reads (GET). The Germplasm.NET MCP server (0.8.3 or later) has the same two
+settings and shares the folder: set both services alike.
+
 ## MCP tools: not here
 
 The VP contains no MCP code. The MCP tools (keyword_search, sparql_query, species_location,

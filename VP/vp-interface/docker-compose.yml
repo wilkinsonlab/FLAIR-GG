@@ -1,6 +1,6 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.4.19
+    image: markw/flair-gg-vp-server:0.4.20
     restart: unless-stopped
     hostname: "flairgg"
     ports:
@@ -19,6 +19,7 @@ services:
       - FDPSPARQL=https://germplasm.linkeddata.systems/sparql
       - FDPINDEX_API_TOKEN=${FDPINDEX_API_TOKEN}
       - LDP_HOST=${LDP_HOST}
+      - LDP_PUBLIC_URL=${LDP_PUBLIC_URL:-}    # the LDP's public address, if LDP_HOST is internal (http://ldp:8890)
       - LDP_USERNAME=${LDP_USERNAME}
       - LDP_PASSWORD=${LDP_PASSWORD}
       # Branding (all optional; unset = the FLAIR-GG look). See README.md "Branding a deployment".
@@ -45,7 +46,7 @@ services:
   # client would, so it does not depend on the VP container. It shares the VP's LDP
   # account and folder, so the notebooks open its keys exactly like the VP's.
   germplasm-net-mcp:
-    image: markw/germplasm-net-mcp:0.8.2
+    image: markw/germplasm-net-mcp:0.8.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:4568:4567"   # reverse proxy: /mcp and /charts/ -> 127.0.0.1:4568
@@ -55,6 +56,7 @@ services:
       - FLAIR_GG_INDEX_SPARQL=https://germplasm.linkeddata.systems/sparql
       - FLAIR_GG_INDEX_TOKEN=${FDPINDEX_API_TOKEN:-}   # ignored by the Lean index; used by a reference index
       - LDP_HOST=${LDP_HOST}
+      - LDP_PUBLIC_URL=${LDP_PUBLIC_URL:-}    # the LDP's public address, if LDP_HOST is internal (http://ldp:8890)
       - LDP_USERNAME=${LDP_USERNAME}
       - LDP_PASSWORD=${LDP_PASSWORD}
       - LDP_FOLDER=/DAV/home/LDP/FLAIR/       # the VP's folder
