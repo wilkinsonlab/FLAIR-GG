@@ -195,9 +195,10 @@ class VP
     name.to_s.downcase.gsub(/\s+/, '_')
   end
 
-  # URL of the FLAIR-GG-Analytics JupyterLab notebook for a given service label.
+  # URL of the analytics (by default FLAIR-GG-Analytics JupyterLab) notebook for a given service
+  # label, or nil when the deployment has none (VPNOTEBOOK_URL set empty; see Branding).
   def notebook_url(servicelabel)
-    "https://wilkinsonlab.github.io/FLAIR-GG-Analytics/lab/index.html?path=FLAIR-GG%2F#{servicelabel}.ipynb"
+    Branding.notebook_url(servicelabel)
   end
   # 28b2cb8a656a0b9fdbd385d6e86e691f9ccff2f4c8605026c5bfbb2b1d36b4b5
 

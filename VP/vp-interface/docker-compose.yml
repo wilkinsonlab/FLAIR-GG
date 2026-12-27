@@ -1,6 +1,6 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.4.17
+    image: markw/flair-gg-vp-server:0.4.18
     restart: unless-stopped
     hostname: "flairgg"
     ports:
@@ -8,6 +8,9 @@ services:
     command: bundle exec ruby /server/vp-interface/run.rb
     volumes:
       - ./cache:/server/vp-interface/cache/
+      # Optional branding: footer.html and assets/ (logo, funder emblem...). A missing folder or file
+      # just gives the default FLAIR-GG look; see README.md "Branding a deployment".
+      - ./branding:/branding:ro
     environment:
       - RUBYOPT=-W0 -KU
 #      - FDPINDEX=https://index.linkeddata.systems/
@@ -18,6 +21,16 @@ services:
       - LDP_HOST=${LDP_HOST}
       - LDP_USERNAME=${LDP_USERNAME}
       - LDP_PASSWORD=${LDP_PASSWORD}
+      # Branding (all optional; unset = the FLAIR-GG look). See README.md "Branding a deployment".
+      - VPTITLE=${VPTITLE:-}
+      - VPLOGO=${VPLOGO:-}
+      - VPLOGO_LINK=${VPLOGO_LINK:-}
+      - VPLOGO_ALT=${VPLOGO_ALT:-}
+      - VPTAGLINE=${VPTAGLINE:-}
+      - VPFOOTER_HTML=/branding/footer.html     # a missing or empty file gives the default footer
+      - VPASSETS_DIR=/branding/assets           # served at /flair-gg-vp-server/assets/<file>
+      # VPNOTEBOOK_URL= (set but empty) in .env hides the analytics-notebook link; unset keeps this default
+      - VPNOTEBOOK_URL=${VPNOTEBOOK_URL-https://wilkinsonlab.github.io/FLAIR-GG-Analytics/lab/index.html?path=FLAIR-GG%2F{service}.ipynb}
 #      - RUBYOPT=-W0 -KU -E utf-8:utf-8
     depends_on:
       - swagger

@@ -20,8 +20,10 @@ class VPConfig
   FDPSITES = []
   HOMEPAGE = ENV['HOMEPAGE'] || 'https://wilkinsonlab.github.io/FLAIR-GG/'
   ACKNOWLEDGEMENT = ENV['ACKNOWLEDGEMENT'] || 'Proyecto TED2021-130788B-I00 financiado por MCIN/AEI /10.13039/501100011033 y por la Unión Europea NextGeneration EU/PRTR'
-  VPTITLE = ENV['VPTITLE'] || 'FLAIR-GG Virtual Platform'
-  VPLOGO = ENV['VPLOGO'] || '/images/flair-gg-logo.png'
+  # Branding: the views read these through Branding (lib/branding.rb), which also treats a blank
+  # value (e.g. VPTITLE= from docker compose's ${VPTITLE:-}) as unset. Kept here for older callers.
+  VPTITLE = ENV['VPTITLE'].to_s.strip.empty? ? 'FLAIR-GG Virtual Platform' : ENV['VPTITLE']
+  VPLOGO = ENV['VPLOGO'].to_s.strip.empty? ? '/images/flair-gg-logo.png' : ENV['VPLOGO']
 
   def initialize(index: FDPINDEX, sparql: FDPSPARQL)
     abort 'no FDP index provided' unless index =~ /^http/

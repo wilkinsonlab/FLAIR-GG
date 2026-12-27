@@ -1,6 +1,10 @@
       <footer class="branding">
-        <small><strong><a href="<%= VPConfig::HOMEPAGE %>"%>Project Homepage</a></strong></small><br/>
+      <% if (custom_footer = Branding.footer_html) %>
+        <%= custom_footer %>
+      <% else %>
+        <small><strong><a href="<%= ERB::Util.html_escape(VPConfig::HOMEPAGE) %>">Project Homepage</a></strong></small><br/>
         <small>&copy; 2023&ndash;2027 <strong>Mark D Wilkinson</strong></small><br/>
         <small><%= VPConfig::ACKNOWLEDGEMENT %></small><br/>
         <img src="/images/ted.png">
+      <% end %>
       </footer>

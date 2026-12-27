@@ -13,11 +13,20 @@
 
     <%= erb :_sidebar %>
 
-      <h2>Analytics</h2>
+      <%# With analytics notebooks (VPNOTEBOOK_URL), the saved results are offered through a key to paste
+          into the notebook; without them (VPNOTEBOOK_URL set empty), as a plain download link. %>
+      <% notebook = Branding.notebook_url(@servicelabel) %>
+      <h2><%= notebook ? 'Analytics' : 'Download' %></h2>
       <% if @location %>
+        <% results_url = @location %>
         <% @location = @location.match(/.*\/([\S]+)$/)[1] %>
+        <% if notebook %>
         <br/>Your Secret Key: <b> <%= @location %> </b>
-        <br/>Copy this and enter it into the "XXXXXXX" variable in the Jupyter notebook at <a href="https://wilkinsonlab.github.io/FLAIR-GG-Analytics/lab/index.html?path=FLAIR-GG%2F<%= @servicelabel %>.ipynb" target="_blank">THIS PAGE</a>
+        <br/>Copy this and enter it into the "XXXXXXX" variable in the Jupyter notebook at <a href="<%= ERB::Util.html_escape(notebook) %>" target="_blank">THIS PAGE</a>
+        <% else %>
+        <br/>Results: <a href="<%= ERB::Util.html_escape(results_url) %>" target="_blank"><b><%= ERB::Util.html_escape(@location) %>.json</b></a>
+          (JSON: each data source's answer, keyed by its address)
+        <% end %>
         <% if @nanopubs %>
           <br/><br/>Provenance: <a href="<%= ERB::Util.html_escape(@nanopubs) %>" target="_blank"><b><%= ERB::Util.html_escape(@location) %>.nq</b></a>
           is a nanopublication file (N-Quads), with one nanopublication per data source. Each one records which

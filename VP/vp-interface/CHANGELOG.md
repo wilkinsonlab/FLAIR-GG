@@ -20,6 +20,32 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.18] - 2026-12-27
+
+### Added
+- **Branding per deployment.** Another project (first: SIMPATHIC, vp.simpathic.services) can now give
+  the VP its own title, logo, logo link and alt text, tagline, footer and images without a code change:
+  `VPTITLE`, `VPLOGO`, `VPLOGO_LINK`, `VPLOGO_ALT`, `VPTAGLINE`, a footer file (`VPFOOTER_HTML`) and an
+  images folder served at `/flair-gg-vp-server/assets/<file>` (`VPASSETS_DIR`). `docker-compose.yml`
+  mounts an optional `./branding/` folder for the footer and images. With nothing set, the VP looks as
+  before. See README.md "Branding a deployment". Modelled on the Lean FDP Index's branding. Asked for by
+  Mark Wilkinson, who found that only the title and logo could be changed, and that the footer (FLAIR-GG's
+  grant, copyright line and TED logo), the word-cloud page title and the analytics link were fixed.
+- `VPNOTEBOOK_URL`: the analytics-notebook link on the results page (default: the FLAIR-GG-Analytics
+  notebooks, as before). Set it empty for a deployment with no notebooks; the page then shows the key only.
+
+### Fixed
+- The word-cloud page's title was always "FLAIR-GG Virtual Platform"; it now follows `VPTITLE`.
+- The default footer's "Project Homepage" link had a stray `%>` after its `href`.
+- `VPTITLE=` or `VPLOGO=` set to an empty value (as docker compose's `${VPTITLE:-}` does) gave an empty
+  title or a broken logo; an empty value now means the default.
+- The test suite deleted the tracked `cache/ontology_annotations.json` and `cache/servicetypes.json` (specs
+  that test cache misses remove them), so every test run left the working tree dirty. `spec/spec_helper.rb`
+  now copies `cache/` before the suite and puts it back afterwards, removing files the specs created.
+  Asked for by Mark Wilkinson.
+
+## [0.4.17] - 2026-12-26
+
 ### Fixed
 - The test suite deleted the tracked `cache/ontology_annotations.json` and `cache/servicetypes.json` (specs
   that test cache misses remove them), so every test run left the working tree dirty. `spec/spec_helper.rb`

@@ -114,3 +114,16 @@
     line-height: 24px;
   }
 }
+
+/* Per-deployment branding (lib/branding.rb): the tagline under the logo, and a custom footer's
+   own markup (VPFOOTER_HTML) - images there are kept to the page width. */
+.vp-tagline {
+  font-size: 1.1em;
+  font-style: italic;
+  color: #555;
+  margin: 4px 0 12px;
+}
+
+footer.branding img {
+  max-width: 100%;
+}

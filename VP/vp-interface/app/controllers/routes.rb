@@ -91,6 +91,21 @@ class VPRoutes < Sinatra::Base
     YAML.load_file(OPENAPI_DOC_PATH).to_json
   end
 
+  # @!group Branding
+
+  # @!method get_asset
+  # Serves one file from the deployment's own assets folder (VPASSETS_DIR, e.g. a project logo or a
+  # funder's emblem for a custom footer; see {Branding}). Plain file names only: no paths, no
+  # dot-files. Anything else, or no folder configured, is a 404.
+  #
+  # @return [File] the file, with a content type from its extension
+  get %r{/flair-gg-vp-server/assets/([^/]+)} do |name|
+    path = Branding.asset_path(name)
+    halt 404, 'Not found' unless path
+    cache_control :public, max_age: 3600
+    send_file path
+  end
+
   # @!group Cache Refresh
 
   # @!method get_force_refresh

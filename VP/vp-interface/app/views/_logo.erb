@@ -1,3 +1,6 @@
-      <div>
-        <a href="/flair-gg-vp-server/resources"><img src="<%= VPConfig::VPLOGO %>" width="400px"/>
-        </a></div>
+      <div class="vp-logo">
+        <a href="<%= ERB::Util.html_escape(Branding.logo_link) %>"><img src="<%= ERB::Util.html_escape(Branding.logo_url) %>" alt="<%= ERB::Util.html_escape(Branding.logo_alt) %>" width="400px"/></a>
+        <% if Branding.tagline %>
+        <div class="vp-tagline"><%= ERB::Util.html_escape(Branding.tagline) %></div>
+        <% end %>
+      </div>

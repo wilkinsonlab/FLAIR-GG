@@ -1,2 +1,5 @@
 .env
 database/
+
+# A deployment's own branding (footer.html, assets/): per server, not part of the VP
+branding/
