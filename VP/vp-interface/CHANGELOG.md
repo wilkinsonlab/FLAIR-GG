@@ -20,6 +20,19 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.23] - 2026-12-27
+
+### Changed
+- Service-run nanopubs no longer call every provider a "FLAIR-GG DataService" or send readers to the
+  "FLAIR-GG FDP Index": the provider is now "DataService", and the licence note names the FDP Index the VP
+  is configured with (`FDPINDEX`, e.g. `https://index.simpathic.services`). Found in the first nanopubs
+  the SIMPATHIC VP saved; "FLAIR-GG VP" still names the software, as Mark wants. Nanopubs already
+  written are unchanged.
+
+### Added (development notes)
+- `DEVELOPMENT_NOTES.md`: Mark's idea of using the LDP as a real LDP (containers) and, one day, a Solid
+  back-end instead of the custom LDP. Logged only, not started.
+
 ## [0.4.22] - 2026-12-27
 
 ### Added

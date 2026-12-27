@@ -76,9 +76,7 @@ class ServiceNanopubs
       call.body ? describe_response(pub, call) : describe_silence(pub, call)
       retrieval(pub, call)
       pub.stamp(call.finished)
-      pub.pubinfo(pub.this, DCT.rights,
-                  'The provider\'s response keeps the provider\'s own licence (see its DataService record ' \
-                  'in the FLAIR-GG FDP Index).')
+      pub.pubinfo(pub.this, DCT.rights, licence_note)
       pub
     end
   end
@@ -124,8 +122,16 @@ class ServiceNanopubs
     pub.provenance(activity, DCT.description,
                    "FLAIR-GG VP DataService execution: #{call.http_method} #{call.endpoint}; the response is " \
                    'stored unchanged')
-    pub.provenance(endpoint, RDF::RDFS.comment, "FLAIR-GG DataService #{outcome(call)}")
+    pub.provenance(endpoint, RDF::RDFS.comment, "DataService #{outcome(call)}")
     request(pub, activity, call)
+  end
+
+  # Names the FDP Index this VP is configured with (FDPINDEX), not FLAIR-GG's: the same VP serves
+  # other networks (e.g. SIMPATHIC's index).
+  def licence_note
+    index = VPConfig::FDPINDEX.to_s.strip
+    where = index.empty? ? 'the FDP Index' : "the FDP Index at #{index}"
+    "The provider's response keeps the provider's own licence (see its DataService record in #{where})."
   end
 
   def outcome(call)

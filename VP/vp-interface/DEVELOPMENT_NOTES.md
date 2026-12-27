@@ -184,3 +184,21 @@ above describe how it got there. Kept as history, not a live TODO list.
     Ruby doesn't have a mature native equivalent of `swagger2openapi`.
     Worth a look someday to see if that's changed, but not expected to
     have.
+- **Use the LDP as an LDP, and one day a Solid back-end** (Mark, 2026-12-27; a thought, not a plan
+  yet - don't start without asking). Today the VP and the Germplasm.NET MCP server use the LDP
+  (`markw/ldp_server`, a Virtuoso) only as a WebDAV file store: they PUT flat files
+  (`/DAV/home/LDP/FLAIR/<key>`, `<key>.nq`, `<key>.csv`...) and hand out their URLs. They never use its
+  LDP behaviour: containers that list their members (`ldp:contains`), and container metadata.
+  - Code that assumes LDP semantics could, for example, make one container per run holding the results
+    and their nanopubs, so a client finds everything about a run by reading one container rather than
+    by knowing the file-naming convention. That fits the Signposting rule (`Link: rel="describedby"`,
+    0.4.22).
+  - Virtuoso's LDP also loads RDF it receives (triples, quads) into its SPARQL store. Probably not
+    useful here: the store would become a vast mixture of unrelated runs.
+  - **Why Mark wants this:** he would like the back-end to become Solid instead of the custom LDP one
+    day. Solid is built on LDP (containers, `ldp:contains`) plus its own authentication and access
+    control. Code written against LDP semantics is a step towards Solid, and per-user/per-project
+    access could replace today's single shared LDP account.
+  - All LDP access already goes through one class in each service (`Provenance::LdpStore` here,
+    `core/ldp_store.rb` in the MCP server, both since the `LDP_PUBLIC_URL` split, 0.4.20 / MCP 0.8.3),
+    so that is where such a change would start.

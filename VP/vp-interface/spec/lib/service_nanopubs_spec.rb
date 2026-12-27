@@ -69,7 +69,15 @@ RSpec.describe ServiceNanopubs do
     expect(objects(results_url, RDF::RDFS.comment, "#{nq_url}#np2-assertion").first)
       .to eq('https://bank2.example/iucn did not answer; the results file has no value for it.')
     expect(objects('https://bank2.example/iucn', RDF::RDFS.comment, "#{nq_url}#np2-provenance"))
-      .to eq(['FLAIR-GG DataService did not answer'])
+      .to eq(['DataService did not answer'])
+  end
+
+  it 'points to the DataService record in the FDP Index this VP uses, not a fixed one' do
+    stub_const('VPConfig::FDPINDEX', 'https://index.simpathic.services')
+    rights = objects("#{nq_url}#np1", RDF::Vocab::DC.rights, "#{nq_url}#np1-pubinfo")
+    expect(rights).to eq(["The provider's response keeps the provider's own licence " \
+                          '(see its DataService record in the FDP Index at https://index.simpathic.services).'])
+    expect(repo.statements.map { |st| st.object.to_s }.grep(/FLAIR-GG (FDP Index|DataService)/)).to be_empty
   end
 
   it 'names the VP and its version in the pubinfo' do
