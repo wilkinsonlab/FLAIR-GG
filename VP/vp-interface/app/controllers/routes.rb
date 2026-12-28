@@ -49,6 +49,17 @@ class VPRoutes < Sinatra::Base
     #
     # @param nanopubs [String, nil] the LDP URL of the run's nanopubs (<key>.nq)
     # @return [void]
+    # Answers a refused request to run services (see VP#check_registered!) with its reason:
+    # {"error": "..."} as JSON, or the reason as plain text for the web form.
+    def refuse(error, json:)
+      if json
+        content_type :json
+        halt error.status, { 'error' => error.message }.to_json
+      end
+      content_type :text
+      halt error.status, error.message
+    end
+
     def describedby(nanopubs)
       return unless nanopubs
 
@@ -333,13 +344,24 @@ class VPRoutes < Sinatra::Base
   #   Link: <<location>.nq>; rel="describedby"; type="application/n-quads"
   # (absent when nothing could be saved).
   #
+  # Only registered services are run (see VP#check_registered!): the service type (+uri+, or the
+  # form's +servicetype+) must be an IRI, and every endpoint must be one the FDP Index lists for
+  # that type, optionally followed by query parameters. Otherwise nothing is called and the answer
+  # is 400 with +{"error": "<why>"}+ (plain text for the web form), or 503 when the index can't be
+  # asked.
+  #
   # @param content_type [String] +application/json+ selects Mode 1; anything else selects Mode 2
   # @return [String, HTML] Mode 1 always responds with JSON; Mode 2 content-negotiates
   #   (see {#respond_with})
   post %r{/flair-gg-vp-server/execute-data-services/?} do
     if request.content_type == 'application/json'
-      j = JSON.parse(request.body.read.to_s)
+      j = begin
+        JSON.parse(request.body.read.to_s)
+      rescue JSON::ParserError
+        refuse(VP::RequestRefused.new('The request body is not JSON.'), json: true)
+      end
       j = j.first if j.is_a? Array
+      refuse(VP::RequestRefused.new('The request body must be a JSON object.'), json: true) unless j.is_a?(Hash)
       # {uri: serviceuri,
       #  _request_body: {json: data},   # optional; triggers POST if present, GET otherwise
       #  service_list: [endpoint, endpoint, endpoint]
@@ -358,6 +380,8 @@ class VPRoutes < Sinatra::Base
       respond_with(html_view: :execution_results_layout,
                    json_body: { 'location' => @location, 'jupyter' => @servicelabel })
     end
+  rescue VP::RequestRefused => e
+    refuse(e, json: request.content_type == 'application/json' || request.accept.first.to_s != 'text/html')
   end
 
   # @!group Word Cloud

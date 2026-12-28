@@ -206,6 +206,8 @@ class VP
     endpoints = params.delete('endpoint') # returns an array of endpoints from the checkboxes
     return [nil, nil] unless endpoints # if there are no endpoints checked
 
+    servicetype = CGI.unescape(params['servicetype'].to_s)
+    check_registered!(servicetype: servicetype, endpoints: unescaped(endpoints))
     accept = params.delete('accept')
     results = {}
     errors = {}
@@ -228,12 +230,16 @@ class VP
       errors[endpoint] = source_failed(endpoint, e)
     end
     downloadlocation = save_results(results)
-    servicetype = params['servicetype'] && CGI.unescape(params['servicetype'])
     nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
                                         servicetype: servicetype)
     # LDP URLs of the results and of their nanopubs (nil if not saved), and
     # the providers that failed, each with what went wrong.
     [downloadlocation, results, nanopubs, errors]
+  end
+
+  # The web form's endpoint checkboxes, as URLs.
+  def unescaped(endpoints)
+    Array(endpoints).map { |ep| CGI.unescape(ep.to_s) }
   end
 
   # A provider that failed is left out of the saved results and the
@@ -261,6 +267,7 @@ class VP
     #  _request_body: {json: data},   # optional; triggers POST if present
     #  service_list: [endpoint, endpoint, endpoint]
     # }
+    check_registered!(servicetype: json['uri'], endpoints: json['service_list'])
     results = {}
     errors = {}
     accept = json['accept']
@@ -287,6 +294,61 @@ class VP
     nanopubs = publish_service_nanopubs(location: downloadlocation, results: results, calls: calls,
                                         servicetype: json['uri'])
     [downloadlocation, results, errors, nanopubs]
+  end
+
+  # A request to run services that is refused before anything is called.
+  # +status+ is the HTTP status of the answer: 400 for the request, 503 when the index can't be asked.
+  class RequestRefused < StandardError
+    attr_reader :status
+
+    def initialize(message, status: 400)
+      super(message)
+      @status = status
+    end
+  end
+
+  # The VP runs only what the network has registered, so that it can't be used to call any URL
+  # it is given: the service type must be an IRI, and every endpoint must be the dcat:endpointURL
+  # of a DataService of that type in the FDP Index, optionally followed by query parameters (a GET's
+  # parameters). Called before any provider is called.
+  # @raise [RequestRefused] when the request breaks those rules, or the index can't be asked
+  def check_registered!(servicetype:, endpoints:)
+    check_well_formed!(servicetype, endpoints)
+    registered = registered_endpoints(servicetype)
+    unknown = endpoints.reject { |ep| registered.any? { |r| registered_endpoint?(ep, r) } }
+    return if unknown.empty?
+
+    raise RequestRefused, "Not registered in the FDP Index as endpoints of #{servicetype}: #{unknown.join(', ')}. " \
+                          'Nothing was called. Use the endpoints that retrieve-services lists for this type.'
+  end
+
+  # @raise [RequestRefused] for a service type that isn't an IRI, or no list of endpoints
+  def check_well_formed!(servicetype, endpoints)
+    unless servicetype.to_s.match?(%r{\Ahttps?://\S+\z}) && VP.safe_sparql_iri?(servicetype)
+      raise RequestRefused, 'The service type ("uri") must be the IRI of a DataService type, as retrieve-services ' \
+                            "gives it (e.g. http://edamontology.org/operation_3436); got #{servicetype.to_s.inspect}."
+    end
+    return if endpoints.is_a?(Array) && !endpoints.empty? && endpoints.all?(String)
+
+    raise RequestRefused, 'The endpoints to call ("service_list") must be a list of one or more URLs.'
+  end
+
+  # @return [Array<String>] the endpoint URLs the FDP Index has for DataServices of this type
+  # @raise [RequestRefused] (503) when the index doesn't answer
+  def registered_endpoints(servicetype)
+    VP.collect_similar_services_query(endpoint: VPConfig::FDPSPARQL, termuri: servicetype)
+      .map { |row| row[:endpoint].to_s }
+  rescue StandardError => e
+    warn "could not ask the FDP Index for the endpoints of #{servicetype}: #{e.class}: #{e.message}"
+    raise RequestRefused.new('The FDP Index could not be asked which endpoints are registered, so nothing ' \
+                             'was called. Try again later.', status: 503)
+  end
+
+  # The registered URL itself, or it followed by query parameters.
+  def registered_endpoint?(given, registered)
+    return false if registered.empty?
+
+    given == registered || given.start_with?(registered + (registered.include?('?') ? '&' : '?'))
   end
 
   # Saves the nanopubs for a DataService execution as <key>.nq next to the

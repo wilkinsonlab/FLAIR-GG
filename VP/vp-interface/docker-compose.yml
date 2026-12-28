@@ -1,6 +1,7 @@
 services:
   flair-gg-vp-server:
-    image: markw/flair-gg-vp-server:0.4.23
+#    image: markw/flair-gg-vp-server:0.4.23
+    image: markw/flair-gg-vp-server:0.4.24
     restart: unless-stopped
     hostname: "flairgg"
     ports:

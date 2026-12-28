@@ -106,16 +106,30 @@ RSpec.describe VP do
     end
   end
 
+  # A service type and the endpoints the FDP Index has for it (see VP#check_registered!).
+  let(:type_iri) { 'http://example.org/ServiceType' }
+  let(:registered) do
+    %w[http://ep1 http://down.example.org/t http://up.example.org/t http://cf.example.org/t http://gone.example.org/t]
+  end
+
+  def registered_in_index
+    allow(VP).to receive(:collect_similar_services_query)
+      .with(endpoint: VPConfig::FDPSPARQL, termuri: type_iri).and_return(registered.map { |ep| { endpoint: ep } })
+  end
+
   describe '#execute_data_services' do
+    before { registered_in_index }
+
     it 'returns [nil, nil] when no endpoints are checked' do
       expect(vp.execute_data_services(params: {})).to eq([nil, nil])
     end
 
     it 'GETs each endpoint (no _request_body) and uploads the aggregated results' do
-      params = { 'endpoint' => ['http://ep1'], 'accept' => 'application/json' }
+      params = { 'endpoint' => ['http://ep1'], 'accept' => 'application/json', 'servicetype' => type_iri }
       result = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
       expect(Service).to receive(:execute_get)
-        .with(endpoint: 'http://ep1', params: {}, accept: 'application/json').and_return(result)
+        .with(endpoint: 'http://ep1', params: { 'servicetype' => type_iri }, accept: 'application/json')
+        .and_return(result)
       expect(vp).to receive(:process_and_upload_output)
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
       expect(vp).to receive(:publish_service_nanopubs)
@@ -128,7 +142,7 @@ RSpec.describe VP do
     end
 
     it 'POSTs each endpoint when _request_body is present' do
-      params = { 'endpoint' => ['http://ep1'], '_request_body' => '{"a":1}' }
+      params = { 'endpoint' => ['http://ep1'], '_request_body' => '{"a":1}', 'servicetype' => type_iri }
       result = instance_double('RestClient::Response', body: 'posted body', code: 200, headers: {})
       expect(Service).to receive(:execute_post).with(endpoint: 'http://ep1', body: params).and_return(result)
       expect(vp).to receive(:process_and_upload_output).and_return('http://ldp.example.org/upload')
@@ -146,7 +160,7 @@ RSpec.describe VP do
     end
 
     it 'reports a failed provider, with its own message, and keeps the others' do
-      params = { 'endpoint' => %w[http://down.example.org/t http://up.example.org/t] }
+      params = { 'endpoint' => %w[http://down.example.org/t http://up.example.org/t], 'servicetype' => type_iri }
       ok = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
       down = failure(503, '{"error": "The map service iepnb.gob.es is not responding (HTTP 503)."}')
       allow(Service).to receive(:execute_get) do |endpoint:, **|
@@ -164,7 +178,7 @@ RSpec.describe VP do
     end
 
     it 'says what happened when a failed service sent no message of its own, or did not answer' do
-      params = { 'endpoint' => %w[http://cf.example.org/t http://gone.example.org/t] }
+      params = { 'endpoint' => %w[http://cf.example.org/t http://gone.example.org/t], 'servicetype' => type_iri }
       allow(Service).to receive(:execute_get) do |endpoint:, **|
         raise failure(502, 'error code: 502') if endpoint.include?('cf')
 
@@ -178,21 +192,23 @@ RSpec.describe VP do
     it 'saves nothing when every provider failed' do
       allow(Service).to receive(:execute_get).and_raise(failure(503, '{"error": "down"}'))
       expect(vp).not_to receive(:process_and_upload_output)
-      expect(vp.execute_data_services(params: { 'endpoint' => ['http://ep1'] }))
+      expect(vp.execute_data_services(params: { 'endpoint' => ['http://ep1'], 'servicetype' => type_iri }))
         .to eq([nil, {}, nil, { 'http://ep1' => 'down' }])
     end
   end
 
   describe '#execute_data_services_api' do
+    before { registered_in_index }
+
     it 'GETs each endpoint in service_list and uploads the aggregated results' do
-      json = { 'service_list' => ['http://ep1'], 'accept' => 'application/json' }
+      json = { 'uri' => type_iri, 'service_list' => ['http://ep1'], 'accept' => 'application/json' }
       result = instance_double('RestClient::Response', body: 'the body', code: 200, headers: {})
       expect(Service).to receive(:execute_get).with(endpoint: 'http://ep1', params: {}, accept: 'application/json')
                                               .and_return(result)
       expect(vp).to receive(:process_and_upload_output)
         .with(results: { 'http://ep1' => 'the body' }).and_return('http://ldp.example.org/upload')
       expect(vp).to receive(:publish_service_nanopubs)
-        .with(hash_including(location: 'http://ldp.example.org/upload', servicetype: nil))
+        .with(hash_including(location: 'http://ldp.example.org/upload', servicetype: type_iri))
         .and_return('http://ldp.example.org/upload.nq')
 
       expect(vp.execute_data_services_api(json: json)).to eq(
@@ -203,8 +219,70 @@ RSpec.describe VP do
     it 'returns the failed providers too, with their messages' do
       response = instance_double('RestClient::Response', code: 503, body: '{"error": "IEPNB is down"}')
       allow(Service).to receive(:execute_get).and_raise(RestClient::ExceptionWithResponse.new(response, 503))
-      expect(vp.execute_data_services_api(json: { 'service_list' => ['http://ep1'] }))
+      expect(vp.execute_data_services_api(json: { 'uri' => type_iri, 'service_list' => ['http://ep1'] }))
         .to eq([nil, {}, { 'http://ep1' => 'IEPNB is down' }, nil])
+    end
+  end
+
+  # The VP must not call URLs it was merely given (0.4.24): only endpoints the FDP Index
+  # registers for the service type, and only for a service type that is an IRI.
+  describe '#check_registered!' do
+    before { registered_in_index }
+
+    def refusal(type, endpoints)
+      vp.check_registered!(servicetype: type, endpoints: endpoints)
+      nil
+    rescue VP::RequestRefused => e
+      [e.status, e.message]
+    end
+
+    it 'lets registered endpoints through, with or without query parameters' do
+      expect(refusal(type_iri, %w[http://ep1 http://up.example.org/t?species=Quercus+ilex])).to be_nil
+    end
+
+    it 'adds query parameters to an endpoint registered with a query string of its own' do
+      allow(VP).to receive(:collect_similar_services_query)
+        .and_return([{ endpoint: 'https://maps.example.org/mapserv?map=/map/sand.map' }])
+      expect(refusal(type_iri, ['https://maps.example.org/mapserv?map=/map/sand.map&SERVICE=WCS'])).to be_nil
+    end
+
+    it 'refuses, calling nothing, an endpoint the index does not list for that type' do
+      expect(Service).not_to receive(:execute_get)
+      status, message = refusal(type_iri, %w[http://ep1 http://169.254.169.254/latest/meta-data])
+      expect(status).to eq(400)
+      expect(message).to include('Not registered', 'http://169.254.169.254/latest/meta-data')
+      expect(message).not_to include('http://ep1,')
+    end
+
+    it 'refuses look-alikes: a longer path, or another host that starts the same' do
+      expect(refusal(type_iri, ['http://ep1/../admin'])).not_to be_nil
+      expect(refusal(type_iri, ['http://ep1.attacker.example'])).not_to be_nil
+    end
+
+    it 'refuses a service type that is not an IRI, before asking the index' do
+      expect(VP).not_to receive(:collect_similar_services_query)
+      status, message = refusal('IUCN_categorization', ['http://ep1'])
+      expect(status).to eq(400)
+      expect(message).to include('must be the IRI', '"IUCN_categorization"')
+    end
+
+    it 'refuses a missing or empty service_list' do
+      [nil, [], 'http://ep1', [1]].each do |endpoints|
+        expect(refusal(type_iri, endpoints)&.first).to eq(400), endpoints.inspect
+      end
+    end
+
+    it 'answers 503, calling nothing, when the index cannot be asked' do
+      allow(VP).to receive(:collect_similar_services_query).and_raise(SocketError, 'down')
+      expect { expect(refusal(type_iri, ['http://ep1']).first).to eq(503) }
+        .to output(/could not ask the FDP Index/).to_stderr
+    end
+
+    it 'is checked by both ways of running services' do
+      expect { vp.execute_data_services_api(json: { 'uri' => type_iri, 'service_list' => ['http://evil'] }) }
+        .to raise_error(VP::RequestRefused)
+      expect { vp.execute_data_services(params: { 'endpoint' => ['http%3A%2F%2Fevil'], 'servicetype' => type_iri }) }
+        .to raise_error(VP::RequestRefused)
     end
   end
 

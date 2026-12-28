@@ -20,6 +20,27 @@ tag now all aligned to this one number going forward.
 
 ## [Unreleased]
 
+## [0.4.24] - 2026-12-28
+
+### Security
+- `execute-data-services` runs only registered services. The VP used to call any URL it was given, so
+  anyone could use it to reach addresses that only the server can reach (its Docker network, the
+  LDP's internal port, cloud metadata addresses). Now every endpoint must be one the FDP Index lists
+  (`dcat:endpointURL`) for the given service type, optionally followed by query parameters, as on
+  the web form. Anything else is refused with 400 and the reason (`{"error": "..."}`), and nothing is
+  called. If the index can't be asked, the answer is 503. Both the JSON API and the web form are
+  checked.
+
+### Fixed
+- A JSON request whose `uri` isn't an IRI (e.g. `"IUCN_categorization"`) used to save the results but
+  not their nanopublications, with no error: the provenance was lost and only the container log said
+  why. It is now refused with 400 before anything is called. So are a missing or empty `service_list`
+  and a body that isn't a JSON object (they used to give 200 with nothing done, or a 500).
+
+### Note
+- A deployment whose FDP Index lists no services yet (SIMPATHIC's, until its FDP is registered) can't
+  run any service through the VP: nothing is registered.
+
 ## [0.4.23] - 2026-12-27
 
 ### Changed

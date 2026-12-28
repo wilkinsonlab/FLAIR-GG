@@ -90,6 +90,12 @@ A GET service's parameters go in the endpoint's query string (`…/disease_to_ge
 The answer is `{location, jupyter, results, errors}`: `location` is the saved results, and `results` holds
 each provider's answer exactly as it came, keyed by endpoint.
 
+**Only registered services are run.** `uri` must be the service type's IRI, as `retrieve-services` gives
+it, and every endpoint must be one that `retrieve-services` lists for that type (its `dcat:endpointURL` in
+the FDP Index), optionally followed by query parameters. Anything else gets `400` with
+`{"error": "<why>"}`, and nothing is called; `503` means the index couldn't be asked. The VP is not a
+proxy for arbitrary URLs.
+
 **Where the provenance is: the `Link` header.** The answer itself stays as it is; its metadata is
 signposted (https://signposting.org) in an HTTP header, which the web form's responses carry too:
 

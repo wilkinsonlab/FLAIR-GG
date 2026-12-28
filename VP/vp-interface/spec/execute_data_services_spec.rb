@@ -135,6 +135,54 @@ RSpec.describe 'POST /flair-gg-vp-server/execute-data-services', type: :request 
     end
   end
 
+  describe 'Refused requests: only registered services are run' do
+    it 'answers 400 with the reason as JSON for the API' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services_api).and_raise(VP::RequestRefused, 'Not registered: http://evil')
+
+      post '/flair-gg-vp-server/execute-data-services', { uri: 'http://x/op', service_list: ['http://evil'] }.to_json,
+           { 'CONTENT_TYPE' => 'application/json' }
+
+      expect(last_response.status).to eq(400)
+      expect(JSON.parse(last_response.body)).to eq('error' => 'Not registered: http://evil')
+      expect(last_response.headers).not_to include('Link')
+    end
+
+    it 'answers 503 when the index cannot be asked' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services_api)
+        .and_raise(VP::RequestRefused.new('The FDP Index could not be asked', status: 503))
+
+      post '/flair-gg-vp-server/execute-data-services', { uri: 'http://x/op', service_list: ['http://ep'] }.to_json,
+           { 'CONTENT_TYPE' => 'application/json' }
+
+      expect(last_response.status).to eq(503)
+    end
+
+    it 'answers 400 for a body that is not a JSON object' do
+      stub_vp
+      ['not json', '"a string"', '[1]'].each do |body|
+        post '/flair-gg-vp-server/execute-data-services', body, { 'CONTENT_TYPE' => 'application/json' }
+        expect(last_response.status).to eq(400), body
+        expect(JSON.parse(last_response.body)['error']).to match(/JSON/)
+      end
+    end
+
+    it 'gives the web form the reason as text' do
+      vp = stub_vp
+      stub_label_helpers(vp)
+      allow(vp).to receive(:execute_data_services).and_raise(VP::RequestRefused, 'Not registered: http://evil')
+
+      post '/flair-gg-vp-server/execute-data-services', { servicelabel: 'x' }, { 'HTTP_ACCEPT' => 'text/html' }
+
+      expect(last_response.status).to eq(400)
+      expect(last_response.content_type).to include('text/plain')
+      expect(last_response.body).to eq('Not registered: http://evil')
+    end
+  end
+
   describe 'Signposting: Link rel="describedby" to the nanopublications' do
     let(:nq) { 'http://ldp.example.org/FLAIR/abc-123.nq' }
     let(:link) { %(<#{nq}>; rel="describedby"; type="application/n-quads") }

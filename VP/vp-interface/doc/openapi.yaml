@@ -2410,6 +2410,38 @@ paths:
             example:
               servicelabel: My Cool Service
       responses:
+        '400':
+          description: 'Refused, nothing called: uri is not an IRI, service_list is missing or empty,
+            the body is not a JSON object, or an endpoint is not one the FDP Index lists for that
+            service type (optionally followed by query parameters). The web form gets the reason
+            as text/plain.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+              example:
+                error: 'Not registered in the FDP Index as endpoints of http://x/op: http://evil.
+                  Nothing was called. Use the endpoints that retrieve-services lists for this type.'
+        '503':
+          description: Refused, nothing called, because the FDP Index could not be asked which
+            endpoints are registered.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+              example:
+                error: The FDP Index could not be asked which endpoints are registered, so nothing was
+                  called. Try again later.
         '200':
           description: renders execution_results_layout for HTML requests
           headers:
